@@ -1,3 +1,4 @@
+import { netOfEscrowFee } from "../trustless/fee";
 import type { Campaign } from "./types";
 
 /**
@@ -56,4 +57,12 @@ export function segmentsOf(campaign: Pick<Campaign, "donations" | "raisedAmount"
 export function progressOf(campaign: Pick<Campaign, "goalAmount" | "raisedAmount">): number {
   if (campaign.goalAmount <= 0) return 0;
   return Math.min(100, Math.max(0, (campaign.raisedAmount / campaign.goalAmount) * 100));
+}
+
+/**
+ * Lo que recibe la fundación en total si la comunidad cumple la meta:
+ * las donaciones completas más el aporte, menos la comisión del contrato.
+ */
+export function totalIfGoalMet(campaign: Pick<Campaign, "goalAmount" | "matchAmount">): number {
+  return campaign.goalAmount + netOfEscrowFee(campaign.matchAmount);
 }

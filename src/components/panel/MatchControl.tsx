@@ -4,6 +4,7 @@ import { useState } from "react";
 import { sileo } from "sileo";
 import { dateTime, money } from "@/lib/campaign/format";
 import type { PanelView, VerifyResult } from "@/lib/panel/types";
+import { netOfEscrowFee } from "@/lib/trustless/fee";
 import { ExternalIcon } from "../icons";
 import { BUTTON_ACCENT, BUTTON_OUTLINE, LINK } from "../ui";
 
@@ -52,13 +53,13 @@ export function MatchControl({ view, onChanged }: { view: PanelView; onChanged: 
   let receipt: string | undefined;
 
   if (campaign.status === "released") {
-    message = `La meta se cumplió y la fundación recibió el aporte de ${money(campaign.matchAmount)} ${campaign.asset}.`;
+    message = `La meta se cumplió y la fundación recibió ${money(netOfEscrowFee(campaign.matchAmount))} ${campaign.asset} del aporte de contrapartida.`;
     receipt = eventUrl("match_released");
   } else if (campaign.status === "refunded") {
     message = "El plazo venció sin cumplir la meta y el aporte volvió a quien lo comprometió.";
     receipt = eventUrl("match_refunded");
   } else if (nextAction === "release") {
-    message = `La comunidad cumplió la meta. Pide la entrega y el contrato envía ${money(campaign.matchAmount)} ${campaign.asset} a la cuenta de la fundación.`;
+    message = `La comunidad cumplió la meta. Pide la entrega y el contrato envía ${money(netOfEscrowFee(campaign.matchAmount))} ${campaign.asset} a la cuenta de la fundación.`;
     action = { label: "Entregar el aporte a la fundación", busyLabel: "Entregando el aporte…" };
   } else if (nextAction === "refund") {
     message =

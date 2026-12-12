@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchStateOf, MAX_SEGMENTS, progressOf, segmentsOf } from "./meter";
+import { netOfEscrowFee } from "../trustless/fee";
+import { matchStateOf, MAX_SEGMENTS, progressOf, segmentsOf, totalIfGoalMet } from "./meter";
 import type { Donation } from "./types";
 
 const donation = (amount: number, at: string): Donation => ({
@@ -60,4 +61,11 @@ test("el avance es proporcional a la meta y no pasa de 100", () => {
   assert.equal(progressOf({ goalAmount: 200, raisedAmount: 40 }), 20);
   assert.equal(progressOf({ goalAmount: 200, raisedAmount: 250 }), 100);
   assert.equal(progressOf({ goalAmount: 0, raisedAmount: 10 }), 0);
+});
+
+test("al aporte se le descuenta la comisión del contrato; a las donaciones no", () => {
+  assert.equal(netOfEscrowFee(200), 199.4);
+  assert.equal(netOfEscrowFee(1), 1);
+  assert.equal(totalIfGoalMet({ goalAmount: 200, matchAmount: 200 }), 399.4);
+  assert.equal(totalIfGoalMet({ goalAmount: 200, matchAmount: 0 }), 200);
 });

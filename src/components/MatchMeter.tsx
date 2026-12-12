@@ -1,7 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Campaign } from "@/lib/campaign/types";
 import { money } from "@/lib/campaign/format";
-import { matchStateOf, progressOf, segmentsOf, type MatchState } from "@/lib/campaign/meter";
+import {
+  matchStateOf,
+  progressOf,
+  segmentsOf,
+  totalIfGoalMet,
+  type MatchState,
+} from "@/lib/campaign/meter";
+import { ESCROW_FEE_LABEL } from "@/lib/trustless/fee";
 import { CheckIcon, ClockIcon, LockIcon, LockOpenIcon, ReturnIcon } from "./icons";
 
 /**
@@ -102,9 +109,9 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
           <>
             Cuando la comunidad llegue a {money(goalAmount)} {asset}, la fundación recibe{" "}
             <strong className="font-semibold text-on-ink">
-              {money(goalAmount + matchAmount)} {asset}
+              {money(totalIfGoalMet(campaign))} {asset}
             </strong>{" "}
-            en total.
+            en total. El contrato descuenta {ESCROW_FEE_LABEL} del aporte como comisión.
           </>
         ) : (
           <>
