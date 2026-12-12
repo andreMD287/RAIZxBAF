@@ -1,14 +1,16 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
+import { CampaignNotFoundError } from "@/lib/campaign/config";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
 import type { VerifyResult } from "@/lib/panel/types";
 import { runVerifier } from "@/lib/verifier/run";
 
 /**
- * La fundación pide verificar la meta. El servidor lee las donaciones en la red
- * y solo mueve el aporte si la regla de la campaña lo permite: pedirlo antes de
- * tiempo no cambia nada.
+ * La fundación pide verificar la meta de una campaña (la del "id" que llega,
+ * o la que el sitio muestra primero). El servidor lee las donaciones en la red
+ * y solo mueve el aporte si la regla de la campaña lo permite: pedirlo antes
+ * de tiempo no cambia nada.
  */
-export async function POST() {
+export async function POST(request: Request) {
   if (!(await foundationSession())) return notSignedIn();
   try {
     const keys = verifierKeysFromEnv();
@@ -18,7 +20,9 @@ export async function POST() {
         { status: 503 },
       );
     }
-    const report = await runVerifier(keys);
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const id = typeof body?.id === "string" && body.id.trim() ? body.id.trim().toUpperCase() : undefined;
+    const report = await runVerifier(keys, new Date(), id);
     const result: VerifyResult = {
       action: report.action,
       executed: report.executed,
@@ -26,6 +30,9 @@ export async function POST() {
     };
     return Response.json(result);
   } catch (error) {
+    if (error instanceof CampaignNotFoundError) {
+      return Response.json({ error: error.message }, { status: 404 });
+    }
     console.error(error);
     const message = error instanceof Error ? error.message : "Error desconocido";
     return Response.json({ error: `No se pudo verificar la meta: ${message}` }, { status: 502 });

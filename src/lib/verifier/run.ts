@@ -1,6 +1,6 @@
 import type { Keypair } from "@stellar/stellar-sdk";
 import { buildCampaign, donationFilterFor } from "../campaign/build";
-import { readCampaignConfig, withEvent, writeCampaignConfig } from "../campaign/config";
+import { readCampaignConfig, updateCampaign, withEvent } from "../campaign/config";
 import { stroopsToAmount, sumStroops } from "../campaign/money";
 import {
   decideAction,
@@ -31,14 +31,16 @@ export interface VerifierReport {
 }
 
 /**
- * Lee la meta en la red y, si corresponde, mueve la contrapartida.
+ * Lee la meta de una campaña en la red y, si corresponde, mueve su
+ * contrapartida. Sin identificador revisa la que el sitio muestra primero.
  * Sin llaves solo informa lo que haría: nunca firma nada.
  */
 export async function runVerifier(
   keys: VerifierKeys | null,
   now: Date = new Date(),
+  id?: string,
 ): Promise<VerifierReport> {
-  const config = await readCampaignConfig();
+  const config = await readCampaignConfig(id);
   const donations = await fetchDonations(donationFilterFor(config));
   const escrow = escrowStateFromEvents(config.events);
   const { status } = buildCampaign(config, donations, escrow, now);
@@ -72,9 +74,13 @@ export async function runVerifier(
     );
     const verifiedUrl = explorerTxUrl(verified.hash);
     const releasedUrl = explorerTxUrl(released.hash);
-    let updated = withEvent(config, { kind: "goal_verified", at, txUrl: verifiedUrl });
-    updated = withEvent(updated, { kind: "match_released", at, txUrl: releasedUrl });
-    await writeCampaignConfig(updated);
+    // Se anota sobre la versión más reciente: la fundación pudo editar textos mientras tanto.
+    await updateCampaign(config.id, (latest) =>
+      withEvent(
+        withEvent(latest, { kind: "goal_verified", at, txUrl: verifiedUrl }),
+        { kind: "match_released", at, txUrl: releasedUrl },
+      ),
+    );
     return { ...report, status: "released", executed: true, txUrls: [verifiedUrl, releasedUrl] };
   }
 
@@ -86,8 +92,8 @@ export async function runVerifier(
     keys.resolver,
   );
   const refundedUrl = explorerTxUrl(refunded.hash);
-  await writeCampaignConfig(
-    withEvent(config, { kind: "match_refunded", at, txUrl: refundedUrl }),
+  await updateCampaign(config.id, (latest) =>
+    withEvent(latest, { kind: "match_refunded", at, txUrl: refundedUrl }),
   );
   return { ...report, status: "refunded", executed: true, txUrls: [refundedUrl] };
 }

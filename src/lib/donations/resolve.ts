@@ -10,7 +10,8 @@ export interface ResolvedDonation {
 
 /**
  * Convierte el destino que pidió el donante en el pago que debe firmar.
- * Una campaña solo recibe para su meta mientras está abierta; eso se lee de la red.
+ * Una campaña solo recibe para su meta mientras está abierta y con su aporte
+ * ya bloqueado; eso se lee de la red.
  */
 export async function resolveDonation(raw: unknown): Promise<ResolvedDonation> {
   const [campaigns, needs, featured] = await Promise.all([
@@ -21,6 +22,12 @@ export async function resolveDonation(raw: unknown): Promise<ResolvedDonation> {
   const destination = findDestination(raw, { campaigns, needs, featured });
   if (destination.kind === "campaign") {
     const campaign = await loadCampaign(new Date(), destination.id);
+    if (!campaign.matchLocked && campaign.status === "open") {
+      throw new DonationError(
+        "destination_closed",
+        "Esta campaña todavía no recibe donaciones: falta que su donante bloquee el aporte de contrapartida. Mientras tanto puedes donar a una necesidad o donde más se necesite.",
+      );
+    }
     if (campaign.status !== "open") {
       throw new DonationError(
         "destination_closed",

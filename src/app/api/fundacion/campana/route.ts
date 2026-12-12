@@ -1,23 +1,31 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
-import { readCampaignConfig, writeCampaignConfig } from "@/lib/campaign/config";
+import { CampaignNotFoundError, readCampaignConfig, updateCampaign } from "@/lib/campaign/config";
 import { parseCampaignTexts, withCampaignTexts } from "@/lib/campaign/edit";
 
-/** La fundación cambia los textos de su campaña. La meta, el plazo y el aporte no se editan. */
+/**
+ * La fundación cambia los textos de una campaña: la del "id" que llega o, sin
+ * él, la que el sitio muestra primero. La meta, el plazo y el aporte no se editan.
+ */
 export async function PATCH(request: Request) {
   if (!(await foundationSession())) return notSignedIn();
   try {
-    const result = parseCampaignTexts(await request.json().catch(() => null));
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const result = parseCampaignTexts(body);
     if (!result.ok) {
       return Response.json(
         { error: "Revisa los campos marcados.", fields: result.errors },
         { status: 400 },
       );
     }
-    // Se lee justo antes de escribir para no pisar un cambio del verificador.
-    const config = await readCampaignConfig();
-    await writeCampaignConfig(withCampaignTexts(config, result.texts));
-    return Response.json({ ok: true, texts: result.texts });
+    const asked = typeof body?.id === "string" && body.id.trim() ? body.id.trim().toUpperCase() : undefined;
+    const { id } = await readCampaignConfig(asked);
+    // Se aplica sobre la versión más reciente para no pisar un cambio del verificador.
+    await updateCampaign(id, (latest) => withCampaignTexts(latest, result.texts));
+    return Response.json({ ok: true, id, texts: result.texts });
   } catch (error) {
+    if (error instanceof CampaignNotFoundError) {
+      return Response.json({ error: error.message }, { status: 404 });
+    }
     console.error(error);
     return Response.json({ error: "No se pudieron guardar los cambios." }, { status: 500 });
   }
