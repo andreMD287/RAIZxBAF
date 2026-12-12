@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Campaign } from "@/lib/campaign/types";
 import { money } from "@/lib/campaign/format";
+import { matchStateOf, progressOf, segmentsOf, type MatchState } from "@/lib/campaign/meter";
 import { CheckIcon, ClockIcon, LockIcon, LockOpenIcon, ReturnIcon } from "./icons";
 
 /**
@@ -9,24 +10,6 @@ import { CheckIcon, ClockIcon, LockIcon, LockOpenIcon, ReturnIcon } from "./icon
  * la derecha es el aporte de contrapartida, rayado mientras está retenido.
  * Los anchos son proporcionales a los montos.
  */
-
-/** En qué está el aporte de contrapartida. */
-export type MatchState = "pending" | "locked" | "releasing" | "released" | "expired" | "refunded";
-
-export function matchStateOf(campaign: Campaign): MatchState {
-  switch (campaign.status) {
-    case "open":
-      return campaign.escrowUrl ? "locked" : "pending";
-    case "goal_met":
-      return "releasing";
-    case "released":
-      return "released";
-    case "expired":
-      return "expired";
-    case "refunded":
-      return "refunded";
-  }
-}
 
 const MATCH_BADGE: Record<MatchState, { label: string; icon: ReactNode }> = {
   pending: { label: "Por bloquear", icon: <LockOpenIcon /> },
@@ -49,27 +32,6 @@ const MATCH_ZONE: Record<MatchState, string> = {
 /** Cada donación toma un color de la paleta; el rosa queda para el aporte. */
 const SEGMENT_COLORS = ["bg-palette-5", "bg-palette-2", "bg-palette-3", "bg-palette-4"];
 
-/** Más tramos que estos ya no se distinguen: se dibuja un solo relleno. */
-const MAX_SEGMENTS = 30;
-
-interface Segment {
-  key: string;
-  amount: number;
-}
-
-/** Un tramo por donación, en el orden en que llegaron. */
-function segmentsOf(campaign: Campaign): Segment[] {
-  const { donations, raisedAmount } = campaign;
-  const listed = donations.reduce((sum, donation) => sum + donation.amount, 0);
-  const complete = Math.abs(listed - raisedAmount) < 0.005;
-  if (donations.length === 0 || donations.length > MAX_SEGMENTS || !complete) {
-    return raisedAmount > 0 ? [{ key: "total", amount: raisedAmount }] : [];
-  }
-  return [...donations]
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
-    .map((donation) => ({ key: donation.txUrl, amount: donation.amount }));
-}
-
 export function MatchMeter({ campaign }: { campaign: Campaign }) {
   const { goalAmount, matchAmount, raisedAmount, asset } = campaign;
   const state = matchStateOf(campaign);
@@ -77,7 +39,7 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
   const segments = segmentsOf(campaign);
   // Si la comunidad supera la meta, la barra queda llena en vez de desbordarse.
   const scale = Math.max(goalAmount, raisedAmount);
-  const progress = Math.min(100, (raisedAmount / goalAmount) * 100);
+  const progress = progressOf(campaign);
   const matchGoesToFoundation = state !== "expired" && state !== "refunded";
 
   return (
