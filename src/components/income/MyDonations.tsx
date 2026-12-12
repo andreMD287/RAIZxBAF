@@ -24,7 +24,7 @@ export function MyDonations() {
           type="button"
           onClick={wallet.connect}
           disabled={wallet.connecting}
-          className={`${BUTTON_INK} min-h-12 px-6`}
+          className={BUTTON_INK}
         >
           {wallet.connecting ? "Abriendo tu billetera…" : "Conectar mi billetera"}
         </button>

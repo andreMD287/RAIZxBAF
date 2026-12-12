@@ -88,12 +88,12 @@ export function SignIn() {
             type="button"
             onClick={signIn}
             disabled={busy}
-            className={`${BUTTON_INK} min-h-12 px-6`}
+            className={BUTTON_INK}
           >
             {STEP_TEXT[step]}
           </button>
           {wallet.address && !busy && (
-            <button type="button" onClick={useAnotherWallet} className={`${BUTTON_OUTLINE} min-h-12`}>
+            <button type="button" onClick={useAnotherWallet} className={BUTTON_OUTLINE}>
               Usar otra billetera
             </button>
           )}

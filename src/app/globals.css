@@ -137,6 +137,23 @@ dialog[open] {
   box-shadow: 1px 1px 0 var(--pop-color, var(--color-ink));
 }
 
+/* La misma idea en pequeño, para botones de encabezado y de tarjetas. */
+.pop-sm {
+  box-shadow: var(--shadow-hard-sm);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
+}
+.pop-sm:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-hard);
+}
+.pop-sm:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--pop-color, var(--color-ink));
+}
+
 /* Calcomanía: etiqueta inclinada con borde y sombra dura. */
 .sticker {
   display: inline-block;
