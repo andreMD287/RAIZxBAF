@@ -2,7 +2,8 @@ import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { readCampaignConfig } from "@/lib/campaign/config";
 import { loadCampaign } from "@/lib/campaign/load";
 import { decideAction, escrowStateFromEvents } from "@/lib/campaign/status";
-import { loadIncome } from "@/lib/income/load";
+import { incomeViewOf, loadLedger } from "@/lib/income/load";
+import { buildNeedViews } from "@/lib/needs/build";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
 import type { PanelView } from "@/lib/panel/types";
 
@@ -10,13 +11,15 @@ import type { PanelView } from "@/lib/panel/types";
 export async function GET() {
   if (!(await foundationSession())) return notSignedIn();
   try {
-    const [income, campaign, config] = await Promise.all([
-      loadIncome(),
+    // Los pagos de la fundación se leen una sola vez para ingresos y necesidades.
+    const [ledger, campaign, config] = await Promise.all([
+      loadLedger(),
       loadCampaign(),
       readCampaignConfig(),
     ]);
     const view: PanelView = {
-      income,
+      income: await incomeViewOf(ledger),
+      needs: buildNeedViews(ledger.needs, ledger.income),
       campaign,
       nextAction: decideAction(campaign.status, escrowStateFromEvents(config.events)),
       canExecute: verifierKeysFromEnv() !== null,

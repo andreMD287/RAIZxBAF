@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { monthStart, needIdFrom, newNeed, parseNeedInput, withNeedInput } from "./rules";
+import {
+  monthStart,
+  needIdFrom,
+  newNeed,
+  parseNeedChange,
+  parseNeedInput,
+  withNeedInput,
+} from "./rules";
 import type { Need } from "./types";
 
 test("el identificador sale del nombre, sin tildes ni palabras de relleno", () => {
@@ -98,4 +105,45 @@ test("el mes empieza a la medianoche de Colombia, no a la de Londres", () => {
   assert.equal(monthStart(new Date("2026-12-12T12:00:00-05:00")).toISOString(), "2026-12-01T05:00:00.000Z");
   // El 1 de enero a las 2 a. m. en Londres todavía es 31 de diciembre en Bogotá.
   assert.equal(monthStart(new Date("2027-01-01T02:00:00Z")).toISOString(), "2026-12-01T05:00:00.000Z");
+});
+
+const rent: Need = {
+  id: "ARRIENDO-LUGAR",
+  title: "Arriendo del lugar",
+  description: "Para pagar el arriendo de la sede.",
+  monthlyGoal: "300",
+  active: true,
+  createdAt: "2026-12-12T17:00:00.000Z",
+};
+
+test("pausar una necesidad no obliga a reenviar sus textos ni cambia su identificador", () => {
+  const result = parseNeedChange(rent, { active: false });
+  assert.ok(result.ok);
+  assert.deepEqual(result.need, { ...rent, active: false });
+});
+
+test("editar una necesidad cambia solo lo que llega", () => {
+  const result = parseNeedChange(rent, { title: "  Arriendo de la sede ", monthlyGoal: "350,5" });
+  assert.ok(result.ok);
+  assert.equal(result.need.title, "Arriendo de la sede");
+  assert.equal(result.need.monthlyGoal, "350.5");
+  assert.equal(result.need.description, rent.description);
+  assert.equal(result.need.id, "ARRIENDO-LUGAR");
+  assert.equal(result.need.active, true);
+});
+
+test("una meta vacía o nula quita la meta mensual", () => {
+  for (const monthlyGoal of [null, ""]) {
+    const result = parseNeedChange(rent, { monthlyGoal });
+    assert.ok(result.ok);
+    assert.equal(result.need.monthlyGoal, null);
+  }
+});
+
+test("una edición con datos inválidos dice qué campo corregir y no cambia nada", () => {
+  const result = parseNeedChange(rent, { title: "", monthlyGoal: "mucho" });
+  assert.ok(!result.ok);
+  assert.ok(result.errors.title);
+  assert.ok(result.errors.monthlyGoal);
+  assert.equal(result.errors.description, undefined);
 });

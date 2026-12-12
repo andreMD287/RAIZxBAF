@@ -98,6 +98,27 @@ export function withNeedInput(need: Need, input: NeedInput): Need {
   return { ...need, ...input };
 }
 
+export type NeedChangeResult =
+  | { ok: true; need: Need }
+  | { ok: false; errors: NeedErrors };
+
+/**
+ * Aplica a una necesidad lo que llega del formulario de edición. Lo que no
+ * llega se queda como estaba, así que pausarla no obliga a reenviar sus textos.
+ */
+export function parseNeedChange(current: Need, raw: unknown): NeedChangeResult {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const result = parseNeedInput({
+    title: source.title ?? current.title,
+    description: source.description ?? current.description,
+    // null o vacío quita la meta; solo si no llega se conserva la que había.
+    monthlyGoal: "monthlyGoal" in source ? source.monthlyGoal : current.monthlyGoal,
+  });
+  if (!result.ok) return result;
+  const active = typeof source.active === "boolean" ? source.active : current.active;
+  return { ok: true, need: { ...withNeedInput(current, result.input), active } };
+}
+
 const BOGOTA_OFFSET_HOURS = 5;
 
 /** Primer instante del mes en curso en hora de Colombia (UTC−5, sin horario de verano). */
