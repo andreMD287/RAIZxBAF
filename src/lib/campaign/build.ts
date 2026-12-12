@@ -1,5 +1,6 @@
 import type { DonationFilter, OnChainDonation } from "../stellar/donations";
 import { explorerContractUrl, explorerTxUrl } from "../stellar/network";
+import { shortAddress } from "./format";
 import { stroopsToNumber, sumStroops, toStroops } from "./money";
 import { deriveStatus, type EscrowState } from "./status";
 import type { Campaign, CampaignConfig, CampaignEvent, Donation } from "./types";
@@ -13,11 +14,6 @@ export function donationFilterFor(config: CampaignConfig): DonationFilter {
     deadline: new Date(config.deadline),
     excludedDonors: [config.foundationAddress, config.matchDonorAddress],
   };
-}
-
-/** GABC…WXYZ: suficiente para reconocer la cuenta sin llenar la pantalla. */
-export function shortAddress(address: string): string {
-  return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
 
 const byDateAsc = (a: { at: string }, b: { at: string }) =>
