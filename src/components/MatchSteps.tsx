@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+import type { Campaign, CampaignEventKind } from "@/lib/campaign/types";
+import { dateTime, money } from "@/lib/campaign/format";
+import { CheckIcon, ExternalIcon } from "./icons";
+
+/**
+ * El recorrido del aporte de contrapartida, paso a paso. Cada paso cumplido
+ * enlaza a su comprobante en la red, así que la explicación de cómo funciona
+ * y la prueba de que pasó son la misma lista.
+ */
+
+type StepState = "done" | "current" | "pending";
+
+interface Step {
+  title: string;
+  detail: ReactNode;
+  state: StepState;
+  /** Comprobante en la red, cuando el paso ya ocurrió. */
+  receipt?: { at: string; txUrl: string };
+}
+
+const LINK =
+  "inline-flex items-center gap-1 rounded-sm font-medium text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+function stepsOf(campaign: Campaign): Step[] {
+  const { asset, goalAmount, matchAmount, matchDonorName, raisedAmount, status } = campaign;
+  const eventOf = (kind: CampaignEventKind) => campaign.events.find((event) => event.kind === kind);
+
+  const locked = eventOf("match_locked");
+  const verified = eventOf("goal_verified");
+  const released = eventOf("match_released");
+  const refunded = eventOf("match_refunded");
+
+  const isLocked = Boolean(locked) || Boolean(campaign.escrowUrl);
+  const goalMet = raisedAmount >= goalAmount || Boolean(verified);
+  const closedWithoutGoal = status === "expired" || status === "refunded";
+
+  const steps: Step[] = [
+    {
+      title: "Se bloquea el aporte",
+      detail: (
+        <>
+          {matchDonorName} deja {money(matchAmount)} {asset} retenidos en un contrato de Stellar.
+        </>
+      ),
+      state: isLocked ? "done" : "current",
+      receipt: locked,
+    },
+    {
+      title: "La comunidad dona",
+      detail: (
+        <>
+          Cada donación llega directo a la cuenta de la fundación. La meta es {money(goalAmount)}{" "}
+          {asset}.
+        </>
+      ),
+      state: goalMet ? "done" : isLocked && !closedWithoutGoal ? "current" : "pending",
+      receipt: verified,
+    },
+  ];
+
+  if (closedWithoutGoal) {
+    steps.push({
+      title: "El aporte vuelve al donante",
+      detail: <>El plazo venció sin cumplir la meta, así que el aporte no se entrega.</>,
+      state: status === "refunded" ? "done" : "current",
+      receipt: refunded,
+    });
+  } else {
+    steps.push({
+      title: "El aporte se entrega",
+      detail: <>Un verificador lee los pagos en la red y libera el aporte a la fundación.</>,
+      state: status === "released" ? "done" : goalMet ? "current" : "pending",
+      receipt: released,
+    });
+  }
+  return steps;
+}
+
+const MARKER: Record<StepState, string> = {
+  done: "bg-primary text-on-primary",
+  current: "bg-palette-2 text-foreground ring-2 ring-foreground",
+  pending: "border-2 border-border bg-card text-muted-foreground",
+};
+
+export function MatchSteps({ campaign }: { campaign: Campaign }) {
+  const steps = stepsOf(campaign);
+
+  return (
+    <ol className="flex flex-col">
+      {steps.map((step, index) => (
+        <li key={step.title} className="relative flex gap-4 pb-8 last:pb-0">
+          {index < steps.length - 1 && (
+            <span
+              aria-hidden="true"
+              className={`absolute top-10 bottom-0 left-5 w-0.5 -translate-x-1/2 ${
+                step.state === "done" ? "bg-primary" : "bg-border"
+              }`}
+            />
+          )}
+          <span
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-semibold ${MARKER[step.state]}`}
+          >
+            {step.state === "done" ? <CheckIcon /> : index + 1}
+          </span>
+          <div className="flex min-w-0 flex-col gap-1 pt-1.5">
+            <h3 className="font-display text-lg leading-tight font-semibold">
+              {step.title}
+              <span className="sr-only">
+                {step.state === "done" ? " (cumplido)" : step.state === "current" ? " (en curso)" : " (pendiente)"}
+              </span>
+            </h3>
+            <p className="text-muted-foreground">{step.detail}</p>
+            {step.receipt && (
+              <p className="text-sm text-muted-foreground">
+                {dateTime(step.receipt.at)}.{" "}
+                <a className={LINK} href={step.receipt.txUrl} target="_blank" rel="noreferrer">
+                  Ver comprobante
+                  <ExternalIcon />
+                </a>
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
