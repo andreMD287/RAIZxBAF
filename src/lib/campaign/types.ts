@@ -30,6 +30,8 @@ export interface CampaignEvent {
 }
 
 export interface Campaign {
+  /** Identificador de la campaña: con él se dona a ella. */
+  id: string;
   title: string;
   foundationName: string;
   /** Qué financia la campaña. */

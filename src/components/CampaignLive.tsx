@@ -31,5 +31,5 @@ export function CampaignLive() {
     );
   }
 
-  return <CampaignPage campaign={state.campaign} onDonate={donate} donateBusy={donateBusy} />;
+  return <CampaignPage campaign={state.campaign} onDonate={() => donate(state.campaign.id)} donateBusy={donateBusy} />;
 }

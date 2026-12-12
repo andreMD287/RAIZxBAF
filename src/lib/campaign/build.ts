@@ -45,6 +45,7 @@ export function buildCampaign(
   }));
 
   return {
+    id: config.id,
     title: config.title,
     foundationName: config.foundationName,
     program: config.program,
