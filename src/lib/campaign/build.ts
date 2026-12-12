@@ -62,6 +62,7 @@ export function buildCampaign(
       now,
       escrow,
     }),
+    matchLocked: escrow.funded,
     escrowUrl: config.escrowContractId
       ? explorerContractUrl(config.escrowContractId)
       : "",

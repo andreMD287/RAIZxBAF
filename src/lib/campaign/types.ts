@@ -47,6 +47,11 @@ export interface Campaign {
   /** Fecha ISO 8601. */
   deadline: string;
   status: CampaignStatus;
+  /**
+   * Verdadero cuando el aporte de contrapartida ya está dentro del contrato.
+   * Una campaña recién creada no lo tiene: falta que su donante lo bloquee.
+   */
+  matchLocked: boolean;
   /** Enlace al contrato en el explorador; vacío mientras no exista. */
   escrowUrl: string;
   donations: Donation[];

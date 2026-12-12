@@ -20,6 +20,9 @@ export async function GET() {
     const view: PanelView = {
       income: await incomeViewOf(ledger),
       needs: buildNeedViews(ledger.needs, ledger.income),
+      campaigns: [
+        { campaign, nextAction: decideAction(campaign.status, escrowStateFromEvents(config.events)) },
+      ],
       campaign,
       nextAction: decideAction(campaign.status, escrowStateFromEvents(config.events)),
       canExecute: verifierKeysFromEnv() !== null,
