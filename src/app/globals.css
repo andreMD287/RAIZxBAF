@@ -293,6 +293,20 @@ dialog[open] {
   animation-delay: calc(var(--i) * 420ms);
 }
 
+/* El paso en curso se balancea un poco para que el ojo lo encuentre. */
+@keyframes wobble {
+  0%,
+  100% {
+    rotate: -5deg;
+  }
+  50% {
+    rotate: 5deg;
+  }
+}
+.step-current {
+  animation: wobble 1.8s ease-in-out infinite;
+}
+
 /* El número que marca el avance de la página, arriba. */
 .scroll-progress {
   transform-origin: left;

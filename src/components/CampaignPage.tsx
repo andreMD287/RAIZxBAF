@@ -3,6 +3,10 @@ import { dateTime, money } from "@/lib/campaign/format";
 import { ExternalIcon } from "./icons";
 import { MatchMeter } from "./MatchMeter";
 import { MatchSteps } from "./MatchSteps";
+import { InView } from "./motion/InView";
+import { RiseText } from "./motion/RiseText";
+import { Sticker } from "./motion/Sticker";
+import { BUTTON_ACCENT, FOCUS, H1, LINK, PAGE } from "./ui";
 
 /**
  * Pantalla de campaña. Solo presenta datos: no llama a la red ni conoce
@@ -23,30 +27,42 @@ const STATUS_TEXT: Record<CampaignStatus, string> = {
   refunded: "El plazo venció y el aporte volvió al donante",
 };
 
-const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2";
-const LINK = `inline-flex items-center gap-1 rounded-sm font-medium text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground ${FOCUS} focus-visible:outline-ring`;
-const LINK_ON_INK = `inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-on-ink underline underline-offset-4 transition-colors duration-150 hover:text-accent ${FOCUS} focus-visible:outline-accent`;
+/** Lo que dice la calcomanía de la esquina según cómo va la campaña. */
+const STATUS_STICKER: Record<CampaignStatus, { text: string; color: string }> = {
+  open: { text: "Campaña abierta", color: "bg-palette-3" },
+  goal_met: { text: "Meta cumplida", color: "bg-palette-2" },
+  released: { text: "Aporte entregado", color: "bg-palette-2" },
+  expired: { text: "Plazo vencido", color: "bg-card" },
+  refunded: { text: "Aporte devuelto", color: "bg-card" },
+};
+
+const LINK_ON_INK = `inline-flex min-h-11 items-center gap-1 rounded-sm font-semibold text-on-ink underline decoration-palette-1 decoration-2 underline-offset-4 transition-colors duration-150 hover:text-palette-2 ${FOCUS} focus-visible:outline-palette-2`;
+const H2 = "font-display text-3xl leading-none font-extrabold tracking-[-0.03em] sm:text-4xl";
 
 export function CampaignPage({ campaign, onDonate, donateBusy = false }: CampaignPageProps) {
   const canDonate = campaign.status === "open" && onDonate;
   const preparing = campaign.status === "open" && !campaign.escrowUrl;
+  const sticker = STATUS_STICKER[campaign.status];
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:gap-14 sm:px-6 sm:py-12">
-      <header className="flex flex-col gap-6 sm:gap-8">
-        <div className="flex flex-col gap-3">
-          <h1 className="max-w-[18ch] font-display text-5xl leading-[0.95] font-semibold tracking-tight text-balance sm:text-7xl">
-            {campaign.title}
-          </h1>
-          <p className="max-w-[60ch] text-lg text-muted-foreground sm:text-xl">{campaign.program}</p>
-        </div>
-      </header>
+    <main className={`${PAGE} flex flex-col gap-12 overflow-x-clip py-10 sm:gap-16 sm:py-14`}>
+      <InView amount={0.1} as="header" className="flex flex-col items-start gap-5">
+        <Sticker color={preparing ? "bg-card" : sticker.color} tilt={-3} className="text-base sm:text-lg">
+          {preparing ? "En preparación" : sticker.text}
+        </Sticker>
+        <h1 className={`${H1} max-w-[14ch] text-[clamp(3rem,10vw,7.5rem)]`}>
+          <RiseText text={campaign.title} />
+        </h1>
+        <p className="rise-block max-w-[60ch] text-lg sm:text-xl" style={{ "--delay": "350ms" } as React.CSSProperties}>
+          {campaign.program}
+        </p>
+      </InView>
 
       <section
         aria-labelledby="meta-titulo"
-        className="flex flex-col gap-6 rounded-3xl bg-ink p-5 text-on-ink sm:gap-8 sm:p-10"
+        className="on-dark flex flex-col gap-6 rounded-[2.5rem] border-2 border-ink bg-ink p-5 text-on-ink shadow-[8px_8px_0_var(--color-palette-1)] sm:gap-8 sm:p-10"
       >
-        <h2 id="meta-titulo" className="font-display text-xl leading-snug font-semibold sm:text-2xl">
+        <h2 id="meta-titulo" className="font-display text-xl leading-snug font-bold sm:text-2xl">
           {preparing
             ? "Campaña en preparación: falta bloquear el aporte de contrapartida"
             : STATUS_TEXT[campaign.status]}
@@ -54,13 +70,13 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
 
         <MatchMeter campaign={campaign} />
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-on-ink/15 pt-5 sm:pt-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-on-ink/15 pt-5 sm:pt-6">
           {canDonate && (
             <button
               type="button"
               onClick={onDonate}
               disabled={donateBusy}
-              className={`min-h-12 cursor-pointer rounded-full bg-accent px-8 font-display text-lg font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-strong active:scale-[0.97] ${FOCUS} focus-visible:outline-on-ink disabled:cursor-progress disabled:opacity-80`}
+              className={`${BUTTON_ACCENT} focus-visible:outline-on-ink`}
             >
               {donateBusy ? "Abriendo tu billetera…" : "Donar"}
             </button>
@@ -82,21 +98,21 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
         </div>
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-[5fr_6fr] lg:gap-14">
-        <section className="flex flex-col gap-5" aria-labelledby="pasos-titulo">
-          <h2 id="pasos-titulo" className="font-display text-2xl font-semibold sm:text-3xl">
+      <div className="grid gap-12 lg:grid-cols-[5fr_6fr] lg:gap-14">
+        <section className="flex flex-col gap-6" aria-labelledby="pasos-titulo">
+          <h2 id="pasos-titulo" className={H2}>
             Cómo se libera el aporte
           </h2>
           <MatchSteps campaign={campaign} />
         </section>
 
-        <section className="flex flex-col gap-5" aria-labelledby="donaciones-titulo">
+        <section className="flex flex-col gap-6" aria-labelledby="donaciones-titulo">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="donaciones-titulo" className="font-display text-2xl font-semibold sm:text-3xl">
+            <h2 id="donaciones-titulo" className={H2}>
               Donaciones
             </h2>
             {campaign.donations.length > 0 && (
-              <p className="text-muted-foreground">
+              <p className="font-semibold">
                 {campaign.donations.length === 1
                   ? "1 donación"
                   : `${campaign.donations.length} donaciones`}
@@ -105,22 +121,22 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
           </div>
 
           {campaign.donations.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-border p-6 text-muted-foreground">
+            <p className="rounded-3xl border-2 border-dashed border-ink p-6 text-lg">
               Aún no hay donaciones. La primera puede ser la tuya.
             </p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card">
+            <ul className="flex flex-col divide-y-2 divide-ink overflow-hidden rounded-3xl border-2 border-ink bg-card shadow-hard">
               {campaign.donations.map((donation) => (
                 <li
                   key={donation.txUrl}
-                  className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5"
+                  className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-palette-4/50 sm:px-5"
                 >
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-mono text-sm">{donation.donor}</span>
                     <span className="text-sm text-muted-foreground">{dateTime(donation.at)}</span>
                   </div>
                   <div className="flex shrink-0 flex-col items-end">
-                    <span className="font-display text-xl leading-tight font-semibold tabular-nums">
+                    <span className="font-display text-xl leading-tight font-extrabold tabular-nums">
                       {money(donation.amount)} {campaign.asset}
                     </span>
                     <a

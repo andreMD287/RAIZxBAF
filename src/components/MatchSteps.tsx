@@ -78,9 +78,9 @@ function stepsOf(campaign: Campaign): Step[] {
 }
 
 const MARKER: Record<StepState, string> = {
-  done: "bg-primary text-on-primary",
-  current: "bg-palette-2 text-foreground ring-2 ring-foreground",
-  pending: "border-2 border-border bg-card text-muted-foreground",
+  done: "bg-palette-3 shadow-hard-sm",
+  current: "step-current bg-palette-2 shadow-hard-sm",
+  pending: "border-dashed bg-card text-muted-foreground",
 };
 
 export function MatchSteps({ campaign }: { campaign: Campaign }) {
@@ -93,18 +93,18 @@ export function MatchSteps({ campaign }: { campaign: Campaign }) {
           {index < steps.length - 1 && (
             <span
               aria-hidden="true"
-              className={`absolute top-10 bottom-0 left-5 w-0.5 -translate-x-1/2 ${
-                step.state === "done" ? "bg-primary" : "bg-border"
+              className={`absolute top-12 bottom-0 left-6 -translate-x-1/2 border-l-2 border-ink ${
+                step.state === "done" ? "" : "border-dashed opacity-40"
               }`}
             />
           )}
           <span
-            className={`flex size-10 shrink-0 items-center justify-center rounded-full font-display text-lg font-semibold ${MARKER[step.state]}`}
+            className={`z-10 flex size-12 shrink-0 items-center justify-center rounded-2xl border-2 border-ink font-display text-xl font-extrabold ${MARKER[step.state]}`}
           >
             {step.state === "done" ? <CheckIcon /> : index + 1}
           </span>
-          <div className="flex min-w-0 flex-col gap-1 pt-1.5">
-            <h3 className="font-display text-lg leading-tight font-semibold">
+          <div className="flex min-w-0 flex-col gap-1 pt-2">
+            <h3 className="font-display text-xl leading-tight font-bold">
               {step.title}
               <span className="sr-only">
                 {step.state === "done" ? " (cumplido)" : step.state === "current" ? " (en curso)" : " (pendiente)"}

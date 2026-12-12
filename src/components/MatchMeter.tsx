@@ -9,6 +9,7 @@ import {
   type MatchState,
 } from "@/lib/campaign/meter";
 import { ESCROW_FEE_LABEL } from "@/lib/trustless/fee";
+import { CountUp } from "./motion/CountUp";
 import { CheckIcon, ClockIcon, LockIcon, LockOpenIcon, ReturnIcon } from "./icons";
 
 /**
@@ -55,8 +56,8 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
         <div className="flex min-w-0 flex-col gap-3" style={{ flex: `${goalAmount} 1 0%` }}>
           <p className="flex flex-col">
             <span className="text-sm text-on-ink-muted sm:text-base">La comunidad lleva</span>
-            <span className="font-display text-5xl leading-none font-semibold tabular-nums sm:text-7xl">
-              {money(raisedAmount)}
+            <span className="font-display text-6xl leading-[0.9] font-extrabold tracking-[-0.04em] tabular-nums sm:text-8xl">
+              <CountUp value={raisedAmount} />
             </span>
             <span className="mt-1 text-sm text-on-ink-muted sm:text-base">
               de {money(goalAmount)} {asset}
@@ -68,7 +69,7 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Avance de la meta de la comunidad"
-            className="flex h-14 overflow-hidden rounded-l-2xl rounded-r-md bg-on-ink/12 sm:h-16"
+            className="flex h-14 overflow-hidden rounded-l-2xl rounded-r-md border-2 border-on-ink/30 bg-on-ink/12 sm:h-16"
           >
             {segments.map((segment, index) => (
               <span
@@ -88,7 +89,7 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
         >
           <p className="flex flex-col">
             <span className="text-sm text-on-ink-muted sm:text-base">Contrapartida</span>
-            <span className="font-display text-3xl leading-none font-semibold tabular-nums sm:text-5xl">
+            <span className="font-display text-3xl leading-none font-extrabold tracking-[-0.03em] tabular-nums sm:text-5xl">
               {money(matchAmount)}
             </span>
             <span className="mt-1 text-sm text-on-ink-muted sm:text-base">{asset}</span>
@@ -96,7 +97,7 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
           <div
             className={`flex h-14 items-center justify-center rounded-l-md rounded-r-2xl sm:h-16 ${MATCH_ZONE[state]}`}
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-on-ink">
+            <span className="inline-flex -rotate-2 items-center gap-1.5 rounded-full border-2 border-on-ink bg-ink px-3 py-1.5 text-sm font-bold text-on-ink">
               {badge.icon}
               {badge.label}
             </span>
