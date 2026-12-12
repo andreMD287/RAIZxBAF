@@ -34,6 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${bricolage.variable} ${figtree.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* Sin JavaScript nada se queda oculto esperando su animación. */}
+        <noscript>
+          <style>{`[data-in="false"] .rise-word,[data-in="false"] .rise-block,.rise-block[data-in="false"],[data-in="false"] .stamp{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         {children}
         <Toaster position="top-center" theme="light" />
       </body>

@@ -1,37 +1,59 @@
 import Link from "next/link";
 import { foundation } from "@/content/foundation";
-import { LINK, PAGE } from "../ui";
+import { Marquee } from "../motion/Marquee";
+import { FOCUS, PAGE } from "../ui";
+import { Logo } from "./Logo";
+
+const FOOTER_LINK = `inline-flex min-h-11 items-center rounded-sm font-semibold text-on-ink underline decoration-palette-1 decoration-2 underline-offset-4 transition-colors duration-150 hover:text-palette-2 ${FOCUS} focus-visible:outline-palette-2`;
+
+const WORD_COLORS = ["text-palette-1", "text-palette-2", "text-palette-5", "text-palette-3"];
 
 /** Pie de las páginas públicas: de dónde salen los datos y la entrada de la fundación. */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border bg-muted/60">
-      <div className={`${PAGE} flex flex-col gap-5 py-8 sm:flex-row sm:justify-between sm:gap-10`}>
-        <div className="flex max-w-[52ch] flex-col gap-2">
-          <p className="font-display text-lg font-semibold">{foundation.name}</p>
-          <p className="text-muted-foreground">
+    <footer className="mt-auto overflow-x-clip border-t-2 border-ink bg-ink text-on-ink">
+      <div className={`${PAGE} flex flex-col gap-8 py-10 sm:flex-row sm:justify-between sm:gap-10 sm:py-14`}>
+        <div className="flex max-w-[52ch] flex-col gap-3">
+          <p className="flex items-center gap-3 font-display text-2xl font-extrabold tracking-tight">
+            <Logo className="size-10" tone="light" />
+            {foundation.name}
+          </p>
+          <p className="text-on-ink-muted">
             {foundation.place}. Los montos de este sitio se leen de la red de Stellar y cada
             comprobante abre la transacción en un explorador público.
           </p>
-          <p className="w-fit rounded-full bg-palette-2 px-3 py-1 text-sm font-medium">
+          <p className="w-fit rounded-full border-2 border-palette-2 px-3 py-1 text-sm font-semibold text-palette-2">
             Red de pruebas de Stellar: no es dinero real
           </p>
         </div>
-        <nav aria-label="Enlaces del pie" className="flex flex-col items-start gap-2">
-          <Link href="/campana" className={LINK}>
+        <nav aria-label="Enlaces del pie" className="flex flex-col items-start">
+          <Link href="/campana" className={FOOTER_LINK}>
             Campaña activa
           </Link>
-          <Link href="/transparencia" className={LINK}>
+          <Link href="/transparencia" className={FOOTER_LINK}>
             Transparencia
           </Link>
-          <Link href="/mis-donaciones" className={LINK}>
+          <Link href="/mis-donaciones" className={FOOTER_LINK}>
             Mis donaciones
           </Link>
-          <Link href="/fundacion" className={LINK}>
+          <Link href="/fundacion" className={FOOTER_LINK}>
             Soy la fundación
           </Link>
         </nav>
       </div>
+
+      {/* El nombre de la fundación, enorme, corriendo al fondo de la página. */}
+      <Marquee seconds={28} className="border-t-2 border-on-ink/15 py-2" >
+        {WORD_COLORS.map((color) => (
+          <span
+            key={color}
+            aria-hidden="true"
+            className={`px-6 font-display text-[clamp(4rem,14vw,11rem)] leading-none font-extrabold tracking-[-0.04em] whitespace-nowrap ${color}`}
+          >
+            {foundation.shortName}
+          </span>
+        ))}
+      </Marquee>
     </footer>
   );
 }
