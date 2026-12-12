@@ -1,6 +1,6 @@
 import type { Keypair } from "@stellar/stellar-sdk";
 import type { CampaignConfig } from "../campaign/types";
-import { USDC_CONTRACT_ID } from "../stellar/network";
+import { USDC_ISSUER } from "../stellar/network";
 import { signAndSend, type SentTransaction, type TrustlessClient } from "./client";
 
 /** La contrapartida tiene un único hito: que la comunidad cumpla la meta. */
@@ -53,7 +53,8 @@ export async function deployMatchEscrow(
             `antes de ${config.deadline}`,
         },
       ],
-      trustline: { address: USDC_CONTRACT_ID, symbol: "USDC" },
+      // La API identifica el token por la cuenta que lo emite, no por su contrato.
+      trustline: { address: USDC_ISSUER, symbol: "USDC" },
     },
     deployer,
   );
