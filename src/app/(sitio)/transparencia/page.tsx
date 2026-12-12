@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Transparency } from "@/components/income/Transparency";
+import { Sticker } from "@/components/motion/Sticker";
+import { PageIntro } from "@/components/site/PageIntro";
 import { PAGE } from "@/components/ui";
 import { foundation } from "@/content/foundation";
 
@@ -10,16 +12,18 @@ export const metadata: Metadata = {
 
 export default function TransparencyPage() {
   return (
-    <main className={`${PAGE} flex flex-col gap-8 py-10 sm:gap-12 sm:py-16`}>
-      <header className="flex flex-col gap-4">
-        <h1 className="max-w-[18ch] font-display text-5xl leading-[0.98] font-semibold tracking-tight text-balance sm:text-6xl">
-          Todo lo que ha recibido la fundación
-        </h1>
-        <p className="max-w-[60ch] text-lg text-muted-foreground sm:text-xl">
-          Estas cifras no las escribe nadie: se leen de la cuenta de la fundación en la red de
-          Stellar cada vez que abres la página.
-        </p>
-      </header>
+    <main className={`${PAGE} flex flex-col gap-10 overflow-x-clip py-10 sm:gap-14 sm:py-14`}>
+      <PageIntro
+        title="Todo lo que ha recibido la fundación"
+        sticker={
+          <Sticker color="bg-palette-5" tilt={-3} className="text-base sm:text-lg">
+            Cuentas abiertas
+          </Sticker>
+        }
+      >
+        Estas cifras no las escribe nadie: se leen de la cuenta de la fundación en la red de
+        Stellar cada vez que abres la página.
+      </PageIntro>
       <Transparency />
     </main>
   );

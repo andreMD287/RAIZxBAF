@@ -64,7 +64,7 @@ export default function Home() {
     <main className="flex flex-col gap-20 overflow-x-clip pb-20 sm:gap-28 sm:pb-28">
       {/* ── Entrada ─────────────────────────────────────────── */}
       <section className={`${PAGE} grid items-center gap-12 pt-10 lg:grid-cols-[7fr_5fr] lg:gap-10 lg:pt-16`}>
-        <InView amount={0.1} className="flex flex-col gap-7">
+        <div className="rise-now flex flex-col gap-7">
           <h1 className={`${H1} text-[clamp(2.9rem,8.2vw,6.25rem)]`}>
             <RiseText text={foundation.headline} />
           </h1>
@@ -78,9 +78,9 @@ export default function Home() {
               Ver lo que ha recibido
             </Link>
           </div>
-        </InView>
+        </div>
 
-        <InView amount={0.2} className="relative mx-auto w-full max-w-[22rem] lg:max-w-none">
+        <div className="rise-now relative mx-auto w-full max-w-[22rem] lg:max-w-none">
           <div className="rounded-[2.75rem] border-2 border-ink bg-palette-4 px-6 pt-6 shadow-hard-lg">
             <Sprout className="mx-auto block w-full max-w-[21rem]" />
           </div>
@@ -95,7 +95,7 @@ export default function Home() {
               {foundation.place}
             </Sticker>
           </div>
-        </InView>
+        </div>
       </section>
 
       {/* ── Cinta ───────────────────────────────────────────── */}

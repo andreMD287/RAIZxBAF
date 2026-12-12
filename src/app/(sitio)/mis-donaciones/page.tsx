@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MyDonations } from "@/components/income/MyDonations";
+import { PageIntro } from "@/components/site/PageIntro";
 import { PAGE } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -9,15 +10,10 @@ export const metadata: Metadata = {
 
 export default function MyDonationsPage() {
   return (
-    <main className={`${PAGE} flex flex-col gap-8 py-10 sm:gap-12 sm:py-16`}>
-      <header className="flex flex-col gap-4">
-        <h1 className="font-display text-5xl leading-[0.98] font-semibold tracking-tight sm:text-6xl">
-          Mis donaciones
-        </h1>
-        <p className="max-w-[60ch] text-lg text-muted-foreground sm:text-xl">
-          Cada donación que hiciste queda guardada en la red de Stellar, a nombre de tu billetera.
-        </p>
-      </header>
+    <main className={`${PAGE} flex flex-col gap-10 overflow-x-clip py-10 sm:gap-14 sm:py-14`}>
+      <PageIntro title="Mis donaciones">
+        Cada donación que hiciste queda guardada en la red de Stellar, a nombre de tu billetera.
+      </PageIntro>
       <MyDonations />
     </main>
   );

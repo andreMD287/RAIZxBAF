@@ -3,7 +3,6 @@ import { dateTime, money } from "@/lib/campaign/format";
 import { ExternalIcon } from "./icons";
 import { MatchMeter } from "./MatchMeter";
 import { MatchSteps } from "./MatchSteps";
-import { InView } from "./motion/InView";
 import { RiseText } from "./motion/RiseText";
 import { Sticker } from "./motion/Sticker";
 import { BUTTON_ACCENT, FOCUS, H1, LINK, PAGE } from "./ui";
@@ -46,7 +45,7 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
 
   return (
     <main className={`${PAGE} flex flex-col gap-12 overflow-x-clip py-10 sm:gap-16 sm:py-14`}>
-      <InView amount={0.1} as="header" className="flex flex-col items-start gap-5">
+      <header className="rise-now flex flex-col items-start gap-5">
         <Sticker color={preparing ? "bg-card" : sticker.color} tilt={-3} className="text-base sm:text-lg">
           {preparing ? "En preparación" : sticker.text}
         </Sticker>
@@ -56,7 +55,7 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
         <p className="rise-block max-w-[60ch] text-lg sm:text-xl" style={{ "--delay": "350ms" } as React.CSSProperties}>
           {campaign.program}
         </p>
-      </InView>
+      </header>
 
       <section
         aria-labelledby="meta-titulo"

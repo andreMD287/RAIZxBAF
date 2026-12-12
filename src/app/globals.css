@@ -221,6 +221,35 @@ dialog[open] {
   opacity: 0;
 }
 
+/*
+ * Lo que está arriba de la página al abrirla no espera a nadie: entra con
+ * una animación de CSS apenas carga, sin depender de que el código arranque.
+ */
+@keyframes rise-in {
+  from {
+    transform: translateY(105%) rotate(4deg);
+    opacity: 0;
+  }
+}
+@keyframes block-in {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+.rise-now .rise-word {
+  animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + var(--delay, 0ms));
+}
+.rise-now .rise-block {
+  animation: block-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + var(--delay, 0ms));
+}
+.rise-now .stamp {
+  animation: stamp 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + var(--delay, 0ms));
+}
+
 /* Cinta que corre sin fin. El contenido va repetido dos veces. */
 @keyframes marquee {
   to {
