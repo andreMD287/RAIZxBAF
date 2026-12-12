@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { money } from "@/lib/campaign/format";
 import type { IncomeKind } from "@/lib/stellar/income";
 import { Figure } from "../income/Figure";
 import { IncomeList } from "../income/IncomeList";
@@ -83,14 +82,22 @@ export function FoundationPanel() {
       </header>
 
       <section aria-label="Resumen" className="flex flex-col gap-4">
-        <dl className="flex flex-wrap items-end gap-x-12 gap-y-7 rounded-3xl bg-muted p-6 sm:p-10">
-          <Figure label="Disponible en la cuenta" value={money(income.balance)} unit={asset} strong />
-          <Figure label="Total recibido" value={money(summary.total)} unit={asset} />
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Figure
+            label="Disponible en la cuenta"
+            value={income.balance}
+            unit={asset}
+            color="bg-palette-2"
+            strong
+            className="sm:col-span-2 lg:col-span-4"
+          />
+          <Figure label="Total recibido" value={summary.total} unit={asset} color="bg-palette-5" className="sm:col-span-2" />
           <Figure
             label={summary.donors === 1 ? "Persona que ha donado" : "Personas que han donado"}
-            value={String(summary.donors)}
+            value={summary.donors}
+            color="bg-palette-1"
           />
-          <Figure label={summary.count === 1 ? "Ingreso" : "Ingresos"} value={String(summary.count)} />
+          <Figure label={summary.count === 1 ? "Ingreso" : "Ingresos"} value={summary.count} color="bg-palette-3" />
         </dl>
         <p className="max-w-[70ch] text-muted-foreground">
           El dinero está en la billetera de la fundación y solo ella lo puede mover.{" "}
