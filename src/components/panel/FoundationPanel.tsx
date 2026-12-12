@@ -1,0 +1,164 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { money } from "@/lib/campaign/format";
+import type { IncomeKind } from "@/lib/stellar/income";
+import { Figure } from "../income/Figure";
+import { IncomeList } from "../income/IncomeList";
+import { ExternalIcon } from "../icons";
+import { MatchMeter } from "../MatchMeter";
+import { BUTTON_INK, BUTTON_OUTLINE, FOCUS, LINK, PAGE } from "../ui";
+import { MatchControl, ShareCampaign } from "./MatchControl";
+import { usePanel } from "./usePanel";
+
+type Filter = "all" | IncomeKind;
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "campaign", label: "Donaciones" },
+  { value: "match", label: "Contrapartida" },
+  { value: "other", label: "Otros" },
+];
+
+const H2 = "font-display text-2xl font-semibold sm:text-3xl";
+
+/** Lo que la fundación ve al entrar: cuánto tiene, cómo va la campaña y qué le ha llegado. */
+export function FoundationPanel() {
+  const router = useRouter();
+  const { state, refresh } = usePanel();
+  const [filter, setFilter] = useState<Filter>("all");
+
+  // Si la sesión vence con el panel abierto, se vuelve a la entrada.
+  useEffect(() => {
+    if (state.kind === "signed_out") router.refresh();
+  }, [state.kind, router]);
+
+  async function signOut() {
+    await fetch("/api/fundacion/sesion", { method: "DELETE" });
+    router.refresh();
+  }
+
+  if (state.kind === "loading" || state.kind === "signed_out") {
+    return (
+      <main className={`${PAGE} flex flex-col gap-8 py-10 sm:py-14`}>
+        <p role="status" className="font-display text-xl font-semibold">
+          Leyendo la cuenta de la fundación en la red…
+        </p>
+        <div aria-hidden="true" className="h-96 animate-pulse rounded-3xl bg-muted" />
+      </main>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <main className={`${PAGE} flex flex-col items-start gap-4 py-10 sm:py-14`}>
+        <p role="alert" className="font-display text-xl font-semibold text-destructive">
+          {state.message}
+        </p>
+        <button type="button" onClick={refresh} className={BUTTON_INK}>
+          Volver a intentar
+        </button>
+      </main>
+    );
+  }
+
+  const { view } = state;
+  const { income, campaign } = view;
+  const { summary, asset } = income;
+  const items = filter === "all" ? income.items : income.items.filter((item) => item.kind === filter);
+
+  return (
+    <main className={`${PAGE} flex flex-col gap-10 py-10 sm:gap-14 sm:py-14`}>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-4xl leading-none font-semibold tracking-tight sm:text-5xl">
+            Donaciones recibidas
+          </h1>
+          <p className="text-lg text-muted-foreground">{income.foundationName}</p>
+        </div>
+        <button type="button" onClick={signOut} className={BUTTON_OUTLINE}>
+          Cerrar sesión
+        </button>
+      </header>
+
+      <section aria-label="Resumen" className="flex flex-col gap-4">
+        <dl className="flex flex-wrap items-end gap-x-12 gap-y-7 rounded-3xl bg-muted p-6 sm:p-10">
+          <Figure label="Disponible en la cuenta" value={money(income.balance)} unit={asset} strong />
+          <Figure label="Total recibido" value={money(summary.total)} unit={asset} />
+          <Figure
+            label={summary.donors === 1 ? "Persona que ha donado" : "Personas que han donado"}
+            value={String(summary.donors)}
+          />
+          <Figure label={summary.count === 1 ? "Ingreso" : "Ingresos"} value={String(summary.count)} />
+        </dl>
+        <p className="max-w-[70ch] text-muted-foreground">
+          El dinero está en la billetera de la fundación y solo ella lo puede mover.{" "}
+          <a className={LINK} href={income.foundationUrl} target="_blank" rel="noreferrer">
+            Ver la cuenta en la red
+            <ExternalIcon />
+          </a>
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-5" aria-labelledby="campana-panel-titulo">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+          <h2 id="campana-panel-titulo" className={H2}>
+            Campaña: {campaign.title}
+          </h2>
+          <ShareCampaign />
+        </div>
+        <div className="flex flex-col gap-6 rounded-3xl bg-ink p-5 text-on-ink sm:gap-8 sm:p-10">
+          <MatchMeter campaign={campaign} />
+          <MatchControl view={view} onChanged={refresh} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-5" aria-labelledby="ingresos-panel-titulo">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h2 id="ingresos-panel-titulo" className={H2}>
+            Ingresos
+          </h2>
+          <a href="/api/fundacion/ingresos" download className={BUTTON_INK}>
+            Descargar para Excel
+          </a>
+        </div>
+        <div role="group" aria-label="Filtrar ingresos" className="flex flex-wrap gap-2">
+          {FILTERS.map((option) => {
+            const active = filter === option.value;
+            const count =
+              option.value === "all"
+                ? income.items.length
+                : income.items.filter((item) => item.kind === option.value).length;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(option.value)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 font-medium transition-colors duration-150 ${FOCUS} ${
+                  active
+                    ? "border-ink bg-ink text-on-ink"
+                    : "border-border bg-card hover:border-ink"
+                }`}
+              >
+                {option.label}
+                <span className={`tabular-nums ${active ? "text-on-ink-muted" : "text-muted-foreground"}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <IncomeList
+          items={items}
+          asset={asset}
+          empty={
+            filter === "all"
+              ? "Todavía no ha llegado ninguna donación. Comparte el enlace de la campaña para recibir la primera."
+              : "No hay ingresos de este tipo."
+          }
+        />
+      </section>
+    </main>
+  );
+}
