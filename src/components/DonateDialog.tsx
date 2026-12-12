@@ -27,9 +27,11 @@ const AMOUNT_PATTERN = /^\d+(\.\d{1,7})?$/;
 
 const STEP_LABEL: Record<Exclude<Step, "form">, string> = {
   preparing: "Preparando tu donación…",
-  signing: "Revisa y confirma en tu billetera…",
+  signing: "Confirma en tu billetera…",
   sending: "Enviando tu donación…",
 };
+
+const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const response = await fetch(url, {
@@ -104,98 +106,108 @@ export function DonateDialog(props: DonateDialogProps) {
       // Mientras la donación está en curso no se cierra con Escape.
       onCancel={(event) => busy && event.preventDefault()}
       aria-labelledby={`${amountId}-title`}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-card p-0 text-foreground shadow-xl backdrop:bg-foreground/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-3xl bg-card p-0 text-foreground shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-xs"
     >
-      <form onSubmit={donate} className="flex flex-col gap-5 p-6" noValidate>
-        <header className="flex flex-col gap-1">
-          <h2 id={`${amountId}-title`} className="text-xl font-semibold">
+      <form onSubmit={donate} className="flex flex-col" noValidate>
+        <header className="flex flex-col gap-1 bg-palette-4 px-6 pt-6 pb-5">
+          <h2
+            id={`${amountId}-title`}
+            className="font-display text-2xl leading-tight font-semibold text-balance"
+          >
             Donar a {foundationName}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Tu donación llega directo a la cuenta de la fundación y suma para la meta.
-          </p>
+          <p>Tu donación llega directo a la cuenta de la fundación y suma para la meta.</p>
         </header>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-          <span>
-            Billetera: <span className="font-mono">{shortAddress(walletAddress)}</span>
-          </span>
-          <button
-            type="button"
-            onClick={onChangeWallet}
-            disabled={busy}
-            className="min-h-11 cursor-pointer rounded-md px-2 font-medium text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Usar otra
-          </button>
-        </div>
+        <div className="flex flex-col gap-5 p-6">
+          <fieldset className="flex flex-col gap-4" disabled={busy}>
+            <legend className="sr-only">Monto de la donación</legend>
 
-        <fieldset className="flex flex-col gap-3" disabled={busy}>
-          <legend className="sr-only">Monto de la donación</legend>
-          <div className="grid grid-cols-4 gap-2">
-            {SUGGESTED_AMOUNTS.map((suggested) => (
-              <button
-                key={suggested}
-                type="button"
-                onClick={() => {
-                  setAmount(suggested);
-                  setError(null);
-                }}
-                aria-pressed={amount === suggested}
-                className="min-h-11 cursor-pointer rounded-lg border border-border bg-card font-medium transition-colors duration-150 hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
-              >
-                {suggested}
-              </button>
-            ))}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={amountId} className="font-medium">
+                ¿Cuánto quieres donar?
+              </label>
+              <div className="flex items-baseline gap-2 rounded-2xl border-2 border-border bg-card px-4 transition-colors duration-150 focus-within:border-primary has-aria-invalid:border-destructive">
+                <input
+                  id={amountId}
+                  name="amount"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={amount}
+                  onChange={(event) => {
+                    setAmount(event.target.value);
+                    setError(null);
+                  }}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? errorId : undefined}
+                  className="min-h-16 w-full min-w-0 bg-transparent font-display text-4xl font-semibold tabular-nums outline-none"
+                />
+                <span className="font-display text-xl font-semibold text-muted-foreground">
+                  {asset}
+                </span>
+              </div>
+              {error && (
+                <p id={errorId} role="alert" className="text-sm font-medium text-destructive">
+                  {error}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {SUGGESTED_AMOUNTS.map((suggested) => (
+                <button
+                  key={suggested}
+                  type="button"
+                  onClick={() => {
+                    setAmount(suggested);
+                    setError(null);
+                  }}
+                  aria-pressed={amount === suggested}
+                  aria-label={`${suggested} ${asset}`}
+                  className={`min-h-11 cursor-pointer rounded-full border-2 border-border bg-card font-display font-semibold tabular-nums transition-colors duration-150 hover:border-primary aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-on-ink ${FOCUS}`}
+                >
+                  {suggested}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-muted py-1 pr-1 pl-4 text-sm">
+            <span>
+              Donas desde <span className="font-mono">{shortAddress(walletAddress)}</span>
+            </span>
+            <button
+              type="button"
+              onClick={onChangeWallet}
+              disabled={busy}
+              className={`min-h-11 cursor-pointer rounded-full px-3 font-medium text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+            >
+              Usar otra billetera
+            </button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={amountId} className="text-sm font-medium">
-              Monto en {asset}
-            </label>
-            <input
-              id={amountId}
-              name="amount"
-              inputMode="decimal"
-              autoComplete="off"
-              value={amount}
-              onChange={(event) => {
-                setAmount(event.target.value);
-                setError(null);
-              }}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorId : undefined}
-              className="min-h-11 rounded-lg border border-border bg-card px-3 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:border-destructive"
-            />
-            {error && (
-              <p id={errorId} role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+          <p className="text-sm text-muted-foreground">
+            Esta campaña corre en la red de pruebas de Stellar: se usa dinero de prueba, no dinero
+            real.
+          </p>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              className={`min-h-12 cursor-pointer rounded-full px-5 font-medium transition-colors duration-150 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className={`min-h-12 cursor-pointer rounded-full bg-accent px-7 font-display text-lg font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-strong active:scale-[0.97] disabled:cursor-progress disabled:opacity-80 ${FOCUS}`}
+            >
+              <span aria-live="polite">{busy ? STEP_LABEL[step] : "Donar"}</span>
+            </button>
           </div>
-        </fieldset>
-
-        <p className="text-sm text-muted-foreground">
-          Esta campaña corre en la red de pruebas de Stellar: se usa dinero de prueba, no dinero
-          real.
-        </p>
-
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="min-h-11 cursor-pointer rounded-lg border border-border px-4 font-medium transition-colors duration-150 hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="min-h-11 cursor-pointer rounded-lg bg-accent px-5 font-semibold text-on-accent transition-colors duration-150 hover:bg-accent-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-progress disabled:opacity-80"
-          >
-            <span aria-live="polite">{busy ? STEP_LABEL[step] : "Donar ahora"}</span>
-          </button>
         </div>
       </form>
     </dialog>

@@ -79,16 +79,28 @@ export function CampaignLive() {
 
   if (state.kind === "loading") {
     return (
-      <p role="status" className="p-10 text-center text-muted-foreground">
-        Leyendo la campaña en la red…
-      </p>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-12">
+        <p role="status" className="font-display text-xl font-semibold">
+          Leyendo la campaña en la red…
+        </p>
+        <div aria-hidden="true" className="h-96 animate-pulse rounded-3xl bg-muted" />
+      </main>
     );
   }
   if (state.kind === "error") {
     return (
-      <p role="alert" className="p-10 text-center text-destructive">
-        {state.message}
-      </p>
+      <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-4 px-4 py-8 sm:px-6 sm:py-12">
+        <p role="alert" className="font-display text-xl font-semibold text-destructive">
+          {state.message}
+        </p>
+        <button
+          type="button"
+          onClick={refresh}
+          className="min-h-11 cursor-pointer rounded-full bg-ink px-5 font-medium text-on-ink transition-colors duration-150 hover:bg-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          Volver a intentar
+        </button>
+      </main>
     );
   }
 
