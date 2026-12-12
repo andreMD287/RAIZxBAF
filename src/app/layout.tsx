@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { Toaster } from "sileo";
+import { foundation } from "@/content/foundation";
 import "./globals.css";
 
 /** Titulares y cifras. */
@@ -22,9 +23,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Donación de contrapartida por meta",
+  title: {
+    default: `${foundation.name}: dona y mira a dónde llega`,
+    template: `%s | ${foundation.shortName}`,
+  },
   description:
-    "Un aporte queda bloqueado en Stellar y solo se entrega a la fundación cuando la comunidad cumple la meta.",
+    "Dona a la fundación para lo que más necesita, sigue cada donación en la red de Stellar y revisa sus cuentas cuando quieras.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
