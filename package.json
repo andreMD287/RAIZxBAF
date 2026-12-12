@@ -14,6 +14,7 @@
     "campaign:donate": "tsx scripts/donate.ts",
     "campaign:create": "tsx scripts/create-campaign.ts",
     "campaign:verify": "tsx scripts/verify.ts",
+    "campaign:smoke": "tsx scripts/smoke-campaign.ts",
     "escrow:smoke": "tsx scripts/smoke-escrow.ts",
     "panel:smoke": "tsx scripts/smoke-panel.ts",
     "needs:smoke": "tsx scripts/smoke-needs.ts"
