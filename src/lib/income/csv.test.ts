@@ -13,6 +13,8 @@ const item = (overrides: Partial<IncomeItem> = {}): IncomeItem => ({
   txUrl: "https://stellar.expert/explorer/testnet/tx/aaa",
   campaignId: "RAIZ-001",
   campaignTitle: "Brillo Compartido",
+  needId: null,
+  needTitle: null,
   ...overrides,
 });
 
@@ -21,7 +23,7 @@ const lines = (csv: string) => csv.replace(/^﻿/, "").trimEnd().split("\r\n");
 test("el archivo trae encabezados y una fila por ingreso", () => {
   const csv = incomeCsv({ asset: "USDC", items: [item(), item({ txHash: "bbb" })] });
   const [header, ...rows] = lines(csv);
-  assert.equal(header, "Fecha;Hora;Origen;Campaña;Billetera;Monto;Moneda;Comprobante");
+  assert.equal(header, "Fecha;Hora;Origen;Destino;Billetera;Monto;Moneda;Comprobante");
   assert.equal(rows.length, 2);
 });
 
@@ -30,9 +32,29 @@ test("la fecha va en hora de Colombia y el monto con coma decimal", () => {
   const cells = row.split(";");
   assert.equal(cells[0], "12/12/2026");
   assert.equal(cells[1], "10:36");
-  assert.equal(cells[2], "Donación");
+  assert.equal(cells[2], "Donación a campaña");
   assert.equal(cells[5], "199,40");
   assert.equal(cells[6], "USDC");
+});
+
+test("una donación para una necesidad muestra la necesidad como destino", () => {
+  const forNeed = item({
+    kind: "need",
+    campaignId: null,
+    campaignTitle: null,
+    needId: "ARRIENDO-LUGAR",
+    needTitle: "Arriendo del lugar",
+  });
+  const [, row] = lines(incomeCsv({ asset: "USDC", items: [forNeed] }));
+  assert.equal(row.split(";")[2], "Donación a necesidad");
+  assert.equal(row.split(";")[3], "Arriendo del lugar");
+});
+
+test("una donación general se distingue y no tiene destino", () => {
+  const general = item({ kind: "general", campaignId: null, campaignTitle: null });
+  const [, row] = lines(incomeCsv({ asset: "USDC", items: [general] }));
+  assert.equal(row.split(";")[2], "Donación general");
+  assert.equal(row.split(";")[3], "");
 });
 
 test("un ingreso sin campaña deja la columna vacía", () => {

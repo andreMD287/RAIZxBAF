@@ -16,6 +16,7 @@ const income: Income[] = [
     at: "2026-12-12T15:36:22Z",
     txHash: "aaa",
     campaignId: "RAIZ-001",
+    needId: null,
   },
   {
     kind: "match",
@@ -24,6 +25,7 @@ const income: Income[] = [
     at: "2026-12-13T10:00:00Z",
     txHash: "bbb",
     campaignId: "RAIZ-001",
+    needId: null,
   },
   {
     kind: "other",
@@ -32,6 +34,29 @@ const income: Income[] = [
     at: "2026-12-12T18:00:00Z",
     txHash: "ccc",
     campaignId: null,
+    needId: null,
+  },
+];
+
+const needs = [{ id: "ARRIENDO-LUGAR", title: "Arriendo del lugar" }];
+const needIncome: Income[] = [
+  {
+    kind: "need",
+    from: "GDONANTE",
+    amount: toStroops("3"),
+    at: "2026-12-12T19:00:00Z",
+    txHash: "ddd",
+    campaignId: null,
+    needId: "ARRIENDO-LUGAR",
+  },
+  {
+    kind: "general",
+    from: "GDONANTE",
+    amount: toStroops("2"),
+    at: "2026-12-12T19:05:00Z",
+    txHash: "eee",
+    campaignId: null,
+    needId: null,
   },
 ];
 
@@ -61,4 +86,17 @@ test("el resumen y el saldo llegan como números listos para mostrar", () => {
   assert.equal(view.summary.fromMatch, 199.4);
   assert.equal(view.summary.fromOther, 5.5);
   assert.equal(view.summary.donors, 2);
+});
+
+test("una donación para una necesidad lleva su nombre; una general no lleva destino", () => {
+  const view = buildIncomeView([campaign], foundation, needIncome, toStroops("5"), needs);
+  const forNeed = view.items.find((item) => item.txHash === "ddd");
+  assert.equal(forNeed?.needId, "ARRIENDO-LUGAR");
+  assert.equal(forNeed?.needTitle, "Arriendo del lugar");
+  assert.equal(forNeed?.campaignTitle, null);
+  const general = view.items.find((item) => item.txHash === "eee");
+  assert.equal(general?.needTitle, null);
+  assert.equal(view.summary.fromNeeds, 3);
+  assert.equal(view.summary.fromGeneral, 2);
+  assert.equal(view.summary.total, 5);
 });

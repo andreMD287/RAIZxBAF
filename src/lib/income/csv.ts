@@ -5,11 +5,13 @@ import type { IncomeItem, IncomeView } from "./types";
  * Usa punto y coma y coma decimal, que es como Excel lee los archivos en español.
  */
 
-const HEADERS = ["Fecha", "Hora", "Origen", "Campaña", "Billetera", "Monto", "Moneda", "Comprobante"];
+const HEADERS = ["Fecha", "Hora", "Origen", "Destino", "Billetera", "Monto", "Moneda", "Comprobante"];
 
 const ORIGIN: Record<IncomeItem["kind"], string> = {
-  campaign: "Donación",
+  campaign: "Donación a campaña",
   match: "Aporte de contrapartida",
+  need: "Donación a necesidad",
+  general: "Donación general",
   other: "Otro ingreso",
 };
 
@@ -28,7 +30,8 @@ function row(item: IncomeItem, asset: string): string {
     at.toLocaleDateString("es-CO", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }),
     at.toLocaleTimeString("es-CO", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: false }),
     ORIGIN[item.kind],
-    item.campaignTitle ?? "",
+    // El destino es la campaña o la necesidad; una donación general no tiene.
+    item.campaignTitle ?? item.needTitle ?? "",
     item.from,
     item.amount.toFixed(2).replace(".", ","),
     asset,

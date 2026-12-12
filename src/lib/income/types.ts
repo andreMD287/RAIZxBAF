@@ -16,6 +16,9 @@ export interface IncomeItem {
   campaignId: string | null;
   /** Nombre de la campaña; null si el ingreso no pertenece a ninguna. */
   campaignTitle: string | null;
+  needId: string | null;
+  /** Nombre de la necesidad; null si el ingreso no es para ninguna. */
+  needTitle: string | null;
 }
 
 export interface IncomeView {
@@ -29,6 +32,11 @@ export interface IncomeView {
     total: number;
     fromCampaigns: number;
     fromMatch: number;
+    /** Donaciones para una necesidad concreta. */
+    fromNeeds: number;
+    /** Donaciones sin destino: la fundación decide en qué usarlas. */
+    fromGeneral: number;
+    /** USDC que llegó desde contratos que no son de ninguna campaña. */
     fromOther: number;
     donors: number;
     count: number;

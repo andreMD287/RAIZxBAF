@@ -1,6 +1,7 @@
 import { shortAddress } from "../campaign/format";
 import { stroopsToNumber } from "../campaign/money";
 import type { CampaignConfig } from "../campaign/types";
+import type { Need } from "../needs/types";
 import { summarizeIncome, type Income } from "../stellar/income";
 import { explorerAccountUrl, explorerTxUrl } from "../stellar/network";
 import type { IncomeItem, IncomeView } from "./types";
@@ -11,8 +12,10 @@ export function buildIncomeView(
   foundation: { name: string; address: string },
   income: Income[],
   balance: bigint,
+  needs: Pick<Need, "id" | "title">[] = [],
 ): IncomeView {
   const titles = new Map(campaigns.map((campaign) => [campaign.id, campaign.title]));
+  const needTitles = new Map(needs.map((need) => [need.id, need.title]));
   const summary = summarizeIncome(income);
 
   const items: IncomeItem[] = income
@@ -26,6 +29,8 @@ export function buildIncomeView(
       txUrl: explorerTxUrl(entry.txHash),
       campaignId: entry.campaignId,
       campaignTitle: entry.campaignId ? (titles.get(entry.campaignId) ?? null) : null,
+      needId: entry.needId,
+      needTitle: entry.needId ? (needTitles.get(entry.needId) ?? null) : null,
     }))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
@@ -38,6 +43,8 @@ export function buildIncomeView(
       total: stroopsToNumber(summary.total),
       fromCampaigns: stroopsToNumber(summary.fromCampaigns),
       fromMatch: stroopsToNumber(summary.fromMatch),
+      fromNeeds: stroopsToNumber(summary.fromNeeds),
+      fromGeneral: stroopsToNumber(summary.fromGeneral),
       fromOther: stroopsToNumber(summary.fromOther),
       donors: summary.donors,
       count: summary.count,

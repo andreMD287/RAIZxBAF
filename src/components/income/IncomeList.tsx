@@ -8,12 +8,16 @@ import { LINK } from "../ui";
 const KIND_MARK: Record<IncomeKind, string> = {
   campaign: "bg-palette-5",
   match: "bg-accent",
+  need: "bg-palette-3",
+  general: "bg-palette-4",
   other: "bg-palette-2",
 };
 
 export function incomeLabel(item: IncomeItem): string {
   if (item.kind === "match") return "Aporte de contrapartida";
   if (item.kind === "campaign") return `Donación a ${item.campaignTitle ?? "una campaña"}`;
+  if (item.kind === "need") return `Donación para ${item.needTitle ?? "una necesidad"}`;
+  if (item.kind === "general") return "Donación general";
   return "Otro ingreso";
 }
 
