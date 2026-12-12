@@ -6,6 +6,7 @@ import { RiseText } from "@/components/motion/RiseText";
 import { Sticker } from "@/components/motion/Sticker";
 import { DonateButton } from "@/components/site/DonateButton";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
+import { NeedsBoard } from "@/components/site/NeedsBoard";
 import { Sprout } from "@/components/site/Sprout";
 import { BUTTON_OUTLINE_LG, H1, H2, PAGE } from "@/components/ui";
 import { foundation } from "@/content/foundation";
@@ -111,6 +112,20 @@ export default function Home() {
           ))}
         </Marquee>
       </div>
+
+      {/* ── En qué ayudar ───────────────────────────────────── */}
+      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="necesidades-titulo">
+        <InView className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <h2 id="necesidades-titulo" className={`${H2} max-w-[12ch]`}>
+            <RiseText text="Elige en qué ayudar" />
+          </h2>
+          <p className="rise-block max-w-[40ch] text-lg" style={delay(300)}>
+            Sostener la fundación cuesta todos los meses. Tú decides a qué va tu donación, o dejas
+            que la fundación la use en lo más urgente.
+          </p>
+        </InView>
+        <NeedsBoard />
+      </section>
 
       {/* ── Campaña con contrapartida ───────────────────────── */}
       <section className={PAGE} aria-labelledby="campana-titulo">

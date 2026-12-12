@@ -58,7 +58,13 @@ export function HomeCampaign() {
       <MatchMeter campaign={campaign} />
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t-2 border-on-ink/15 pt-5 sm:pt-6">
-        <DonateButton className="focus-visible:outline-on-ink" />
+        {campaign.status === "open" && (
+          <DonateButton
+            destination={campaign.id}
+            label="Donar a la campaña"
+            className="focus-visible:outline-on-ink"
+          />
+        )}
         <p className="text-on-ink-muted">
           Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>
         </p>
