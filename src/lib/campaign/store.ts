@@ -1,3 +1,4 @@
+import type { Need } from "../needs/types";
 import type { CampaignConfig } from "./types";
 
 /**
@@ -6,20 +7,45 @@ import type { CampaignConfig } from "./types";
  * campaña y ese formato se sigue leyendo.
  */
 
-export interface CampaignFile {
+/** Todo lo que guarda el archivo: las campañas y las necesidades de la fundación. */
+export interface StoreFile {
   campaigns: CampaignConfig[];
+  needs: Need[];
 }
 
-/** Lee el contenido del archivo, en el formato actual o en el anterior. */
-export function parseCampaignFile(raw: string): CampaignConfig[] {
-  const data = JSON.parse(raw) as CampaignFile | CampaignConfig;
-  if ("campaigns" in data && Array.isArray(data.campaigns)) return data.campaigns;
-  if ("id" in data && typeof data.id === "string") return [data];
+/**
+ * Lee el contenido del archivo en cualquiera de sus formatos: el actual, el
+ * que solo traía la lista de campañas y el primero, con una sola campaña.
+ */
+export function parseStoreFile(raw: string): StoreFile {
+  const data = JSON.parse(raw) as Partial<StoreFile> | CampaignConfig;
+  if ("campaigns" in data && Array.isArray(data.campaigns)) {
+    const needs = "needs" in data && Array.isArray(data.needs) ? data.needs : [];
+    return { campaigns: data.campaigns, needs };
+  }
+  if ("id" in data && typeof data.id === "string") {
+    return { campaigns: [data], needs: [] };
+  }
   throw new Error("El archivo de campañas no tiene el formato esperado.");
 }
 
+export function serializeStoreFile(store: StoreFile): string {
+  return JSON.stringify(store, null, 2) + "\n";
+}
+
+/** Solo las campañas del archivo, en cualquiera de sus formatos. */
+export function parseCampaignFile(raw: string): CampaignConfig[] {
+  return parseStoreFile(raw).campaigns;
+}
+
 export function serializeCampaignFile(campaigns: CampaignConfig[]): string {
-  return JSON.stringify({ campaigns } satisfies CampaignFile, null, 2) + "\n";
+  return serializeStoreFile({ campaigns, needs: [] });
+}
+
+/** Reemplaza la necesidad con el mismo identificador o la agrega al final. */
+export function upsertNeed(needs: Need[], need: Need): Need[] {
+  const exists = needs.some((item) => item.id === need.id);
+  return exists ? needs.map((item) => (item.id === need.id ? need : item)) : [...needs, need];
 }
 
 /** Reemplaza la campaña con el mismo identificador o la agrega al final. */

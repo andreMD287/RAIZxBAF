@@ -5,9 +5,13 @@ import {
   isRunning,
   nextCampaignId,
   parseCampaignFile,
+  parseStoreFile,
   serializeCampaignFile,
+  serializeStoreFile,
   upsertCampaign,
+  upsertNeed,
 } from "./store";
+import type { Need } from "../needs/types";
 import type { CampaignConfig, CampaignEventKind } from "./types";
 
 const now = new Date("2026-12-12T12:00:00-05:00");
@@ -92,4 +96,38 @@ test("el identificador nuevo sigue al mayor que exista", () => {
   assert.equal(nextCampaignId([]), "RAIZ-001");
   assert.equal(nextCampaignId([campaign("RAIZ-001"), campaign("RAIZ-007")]), "RAIZ-008");
   assert.equal(nextCampaignId([campaign("OTRA"), campaign("RAIZ-001-PRUEBA")]), "RAIZ-001");
+});
+
+const need = (id: string, overrides: Partial<Need> = {}): Need => ({
+  id,
+  title: `Necesidad ${id}`,
+  description: "Para qué sirve.",
+  monthlyGoal: null,
+  active: true,
+  createdAt: "2026-12-12T17:00:00.000Z",
+  ...overrides,
+});
+
+test("un archivo que solo traía campañas se lee sin necesidades", () => {
+  const raw = JSON.stringify({ campaigns: [campaign("RAIZ-001")] });
+  assert.deepEqual(parseStoreFile(raw), { campaigns: [campaign("RAIZ-001")], needs: [] });
+});
+
+test("el archivo de una sola campaña también se lee sin necesidades", () => {
+  const store = parseStoreFile(JSON.stringify(campaign("RAIZ-001")));
+  assert.deepEqual(store.needs, []);
+  assert.equal(store.campaigns.length, 1);
+});
+
+test("campañas y necesidades se guardan juntas y se vuelven a leer igual", () => {
+  const store = { campaigns: [campaign("RAIZ-001")], needs: [need("ARRIENDO"), need("COMIDA")] };
+  assert.deepEqual(parseStoreFile(serializeStoreFile(store)), store);
+});
+
+test("guardar una necesidad existente la reemplaza y una nueva va al final", () => {
+  const list = [need("ARRIENDO"), need("COMIDA")];
+  const paused = upsertNeed(list, need("ARRIENDO", { active: false }));
+  assert.deepEqual(paused.map((item) => item.id), ["ARRIENDO", "COMIDA"]);
+  assert.equal(paused[0].active, false);
+  assert.deepEqual(upsertNeed(list, need("UTILES")).map((item) => item.id), ["ARRIENDO", "COMIDA", "UTILES"]);
 });
