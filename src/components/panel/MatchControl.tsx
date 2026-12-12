@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { sileo } from "sileo";
 import { dateTime, money } from "@/lib/campaign/format";
-import type { PanelView, VerifyResult } from "@/lib/panel/types";
+import Link from "next/link";
+import type { PanelCampaign, VerifyResult } from "@/lib/panel/types";
 import { netOfEscrowFee } from "@/lib/trustless/fee";
 import { ExternalIcon } from "../icons";
 import { BUTTON_ACCENT, BUTTON_OUTLINE, LINK } from "../ui";
@@ -12,8 +13,17 @@ import { BUTTON_ACCENT, BUTTON_OUTLINE, LINK } from "../ui";
  * Qué pasa con el aporte de contrapartida y qué puede hacer la fundación ahora.
  * El botón solo pide la verificación: el dinero se mueve si la regla se cumple.
  */
-export function MatchControl({ view, onChanged }: { view: PanelView; onChanged: () => void }) {
-  const { campaign, nextAction, canExecute } = view;
+export function MatchControl({
+  item,
+  canExecute,
+  onChanged,
+}: {
+  item: PanelCampaign;
+  /** Falso si al servidor le faltan llaves para mover el aporte. */
+  canExecute: boolean;
+  onChanged: () => void;
+}) {
+  const { campaign, nextAction } = item;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +31,11 @@ export function MatchControl({ view, onChanged }: { view: PanelView; onChanged: 
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/fundacion/verificar", { method: "POST" });
+      const response = await fetch("/api/fundacion/verificar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: campaign.id }),
+      });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error ?? "No se pudo verificar la meta.");
       const result = body as VerifyResult;
@@ -65,15 +79,18 @@ export function MatchControl({ view, onChanged }: { view: PanelView; onChanged: 
     message =
       "El plazo venció sin cumplir la meta. El aporte debe volver a quien lo comprometió; lo que donó la comunidad ya es de la fundación.";
     action = { label: "Devolver el aporte al donante", busyLabel: "Devolviendo el aporte…" };
-  } else if (!campaign.escrowUrl) {
-    message = "El aporte de contrapartida todavía no está bloqueado en el contrato.";
+  } else if (!campaign.matchLocked) {
+    message =
+      campaign.status === "expired"
+        ? "El plazo venció sin que nadie bloqueara el aporte. Esta campaña no recibió donaciones para su meta."
+        : `Falta que ${campaign.matchDonorName} bloquee los ${money(campaign.matchAmount)} ${campaign.asset}. Envíale el enlace de abajo: hasta entonces la campaña no aparece en el sitio ni recibe donaciones.`;
   } else {
     message = `El aporte de ${money(campaign.matchAmount)} ${campaign.asset} está bloqueado. Faltan ${money(missing)} ${campaign.asset} de la comunidad para que se entregue, con plazo hasta el ${dateTime(campaign.deadline)}`;
     receipt = eventUrl("match_locked");
   }
 
   return (
-    <div className="flex flex-col items-start gap-4 border-t border-on-ink/15 pt-5 sm:pt-6">
+    <div className="flex flex-col items-start gap-4 border-t-2 border-on-ink/15 pt-5 sm:pt-6">
       <p className="max-w-[62ch] text-lg text-on-ink">{message}</p>
       {action && (
         <div className="flex flex-col items-start gap-2">
@@ -117,13 +134,17 @@ export function MatchControl({ view, onChanged }: { view: PanelView; onChanged: 
   );
 }
 
-/** Copia el enlace público de la campaña para compartirlo. */
-export function ShareCampaign() {
+/**
+ * Copia un enlace de la campaña para compartirlo: el de su página pública o,
+ * mientras el aporte no esté bloqueado, el que se le envía a quien lo va a poner.
+ */
+export function ShareCampaign({ id, matchLocked }: { id: string; matchLocked: boolean }) {
   const [copied, setCopied] = useState(false);
+  const path = matchLocked ? `/campana/${id}` : `/aporte/${id}`;
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/campana`);
+      await navigator.clipboard.writeText(`${window.location.origin}${path}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -134,11 +155,15 @@ export function ShareCampaign() {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       <button type="button" onClick={copy} className={BUTTON_OUTLINE}>
-        {copied ? "Enlace copiado" : "Copiar enlace para compartir"}
+        {copied
+          ? "Enlace copiado"
+          : matchLocked
+            ? "Copiar enlace para compartir"
+            : "Copiar enlace para el donante del aporte"}
       </button>
-      <a className={LINK} href="/campana">
-        Abrir la página de la campaña
-      </a>
+      <Link className={LINK} href={path}>
+        {matchLocked ? "Abrir la página de la campaña" : "Abrir la página del aporte"}
+      </Link>
     </div>
   );
 }

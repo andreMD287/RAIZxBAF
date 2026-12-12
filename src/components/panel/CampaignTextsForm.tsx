@@ -69,7 +69,7 @@ export function CampaignTextsForm({
       const response = await fetch("/api/fundacion/campana", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ id: campaign.id, ...values }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -104,7 +104,7 @@ export function CampaignTextsForm({
     >
       <h3 className="font-display text-2xl leading-none font-extrabold tracking-[-0.02em]">Textos de la campaña</h3>
       {FIELDS.map((field) => {
-        const id = `campana-${field.name}`;
+        const id = `campana-${campaign.id}-${field.name}`;
         const error = errors[field.name];
         const max = CAMPAIGN_TEXT_LIMITS[field.name];
         const shared = {

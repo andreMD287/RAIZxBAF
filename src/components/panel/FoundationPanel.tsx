@@ -6,10 +6,8 @@ import type { IncomeKind } from "@/lib/stellar/income";
 import { Figure } from "../income/Figure";
 import { IncomeList } from "../income/IncomeList";
 import { ExternalIcon } from "../icons";
-import { MatchMeter } from "../MatchMeter";
 import { BUTTON_INK, BUTTON_OUTLINE, FOCUS, LINK, PAGE } from "../ui";
-import { CampaignTextsForm } from "./CampaignTextsForm";
-import { MatchControl, ShareCampaign } from "./MatchControl";
+import { CampaignsManager } from "./CampaignsManager";
 import { NeedsManager } from "./NeedsManager";
 import { usePanel } from "./usePanel";
 
@@ -66,7 +64,7 @@ export function FoundationPanel() {
   }
 
   const { view } = state;
-  const { income, campaign } = view;
+  const { income } = view;
   const { summary, asset } = income;
   const items = filter === "all" ? income.items : income.items.filter((item) => item.kind === filter);
 
@@ -125,17 +123,16 @@ export function FoundationPanel() {
       </section>
 
       <section className="flex flex-col gap-5" aria-labelledby="campana-panel-titulo">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-2">
           <h2 id="campana-panel-titulo" className={H2}>
-            Campaña: {campaign.title}
+            Campañas con contrapartida
           </h2>
-          <ShareCampaign />
+          <p className="max-w-[64ch] text-muted-foreground">
+            Sirven para un momento especial: alguien promete un aporte y solo se entrega si la
+            comunidad cumple una meta antes de una fecha.
+          </p>
         </div>
-        <div className="on-dark flex flex-col gap-6 rounded-[2.5rem] border-2 border-ink bg-ink p-5 text-on-ink shadow-[8px_8px_0_var(--color-palette-1)] sm:gap-8 sm:p-10">
-          <MatchMeter campaign={campaign} />
-          <MatchControl view={view} onChanged={refresh} />
-        </div>
-        <CampaignTextsForm campaign={campaign} onSaved={refresh} />
+        <CampaignsManager campaigns={view.campaigns} canExecute={view.canExecute} onChanged={refresh} />
       </section>
 
       <section className="flex flex-col gap-5" aria-labelledby="ingresos-panel-titulo">
@@ -177,7 +174,7 @@ export function FoundationPanel() {
           asset={asset}
           empty={
             filter === "all"
-              ? "Todavía no ha llegado ninguna donación. Comparte el enlace de la campaña para recibir la primera."
+              ? "Todavía no ha llegado ninguna donación. Comparte el enlace del sitio para recibir la primera."
               : "No hay ingresos de este tipo."
           }
         />
