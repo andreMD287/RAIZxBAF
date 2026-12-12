@@ -45,6 +45,11 @@
   --color-ring: var(--color-primary);
   /* ── Fin de la paleta ───────────────────────────────────── */
 
+  /* Sombra dura, como una calcomanía pegada sobre el papel. */
+  --shadow-hard-sm: 3px 3px 0 var(--pop-color, var(--color-ink));
+  --shadow-hard: 5px 5px 0 var(--pop-color, var(--color-ink));
+  --shadow-hard-lg: 8px 8px 0 var(--pop-color, var(--color-ink));
+
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -103,13 +108,190 @@ dialog[open] {
   }
 }
 
+/*
+ * ── Lenguaje de movimiento ─────────────────────────────────
+ * Todo el sitio se mueve con las mismas cuatro ideas: calcomanías que se
+ * estampan, textos que suben desde una máscara, una cinta que corre y
+ * tarjetas que se apilan al bajar.
+ */
+
+/* Sobre el panel oscuro la sombra dura es amarilla para que se vea. */
+.on-dark {
+  --pop-color: var(--color-palette-2);
+}
+
+/* Botones y tarjetas "pegados": se levantan al pasar el cursor y se hunden al presionar. */
+.pop {
+  box-shadow: var(--shadow-hard);
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
+}
+.pop:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard-lg);
+}
+.pop:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 1px 1px 0 var(--pop-color, var(--color-ink));
+}
+
+/* Calcomanía: etiqueta inclinada con borde y sombra dura. */
+.sticker {
+  display: inline-block;
+  border: 2px solid var(--color-ink);
+  box-shadow: var(--shadow-hard-sm);
+  rotate: var(--tilt, -2deg);
+}
+
+/* Se estampa: llega grande y girada, y cae en su sitio con un rebote corto. */
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    scale: 1.9;
+    rotate: calc(var(--tilt, -2deg) + 14deg);
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: var(--tilt, -2deg);
+  }
+}
+[data-in="false"] .stamp,
+.stamp[data-in="false"] {
+  opacity: 0;
+}
+[data-in="true"] .stamp,
+.stamp[data-in="true"] {
+  animation: stamp 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 120ms + var(--delay, 0ms));
+}
+
+/* Palabras que suben desde una máscara, una tras otra. */
+.rise-mask {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  vertical-align: bottom;
+}
+.rise-word {
+  display: inline-block;
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 400ms ease;
+  transition-delay: calc(var(--i, 0) * 55ms + var(--delay, 0ms));
+}
+[data-in="false"] .rise-word {
+  transform: translateY(105%) rotate(4deg);
+  opacity: 0;
+}
+
+/* Bloques que entran subiendo un poco. Solo para piezas grandes, no para cada tarjeta. */
+.rise-block {
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms ease;
+  transition-delay: calc(var(--i, 0) * 90ms + var(--delay, 0ms));
+}
+[data-in="false"] .rise-block,
+.rise-block[data-in="false"] {
+  transform: translateY(28px);
+  opacity: 0;
+}
+
+/* Cinta que corre sin fin. El contenido va repetido dos veces. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 36s) linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* El brote del inicio: el tallo se dibuja y las hojas se abren una a una. */
+@keyframes stem-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes leaf-open {
+  from {
+    scale: 0;
+    rotate: -30deg;
+  }
+  to {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes leaf-sway {
+  from {
+    rotate: -2.5deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    scale: 0.6;
+    opacity: 0.5;
+  }
+  50% {
+    scale: 1.15;
+    opacity: 1;
+  }
+}
+.sprout-stem {
+  stroke-dasharray: 1;
+  animation: stem-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
+}
+.sprout-leaf {
+  transform-box: fill-box;
+  transform-origin: var(--origin, left bottom);
+  animation:
+    leaf-open 620ms cubic-bezier(0.34, 1.5, 0.64, 1) both,
+    leaf-sway 3.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 170ms + 700ms), calc(var(--i) * 170ms + 1400ms);
+}
+.sprout-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 420ms);
+}
+
+/* El número que marca el avance de la página, arriba. */
+.scroll-progress {
+  transform-origin: left;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+  }
+  .marquee-track {
+    animation: none;
   }
 }
