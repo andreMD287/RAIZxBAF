@@ -14,7 +14,8 @@
     "campaign:donate": "tsx scripts/donate.ts",
     "campaign:create": "tsx scripts/create-campaign.ts",
     "campaign:verify": "tsx scripts/verify.ts",
-    "escrow:smoke": "tsx scripts/smoke-escrow.ts"
+    "escrow:smoke": "tsx scripts/smoke-escrow.ts",
+    "panel:smoke": "tsx scripts/smoke-panel.ts"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
