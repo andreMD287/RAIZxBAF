@@ -1,0 +1,38 @@
+import { SignInError, verifySignInChallenge } from "@/lib/auth/challenge";
+import { closeSession, openSession, serverKeypair } from "@/lib/auth/server";
+import { readCampaignConfig } from "@/lib/campaign/config";
+
+/** Paso 2 de entrar al panel: comprueba la firma del reto y abre la sesión. */
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json().catch(() => null)) as { xdr?: unknown } | null;
+    const xdr = typeof body?.xdr === "string" ? body.xdr : "";
+    if (!xdr) {
+      return Response.json({ error: "Falta el reto firmado." }, { status: 400 });
+    }
+
+    const address = verifySignInChallenge(serverKeypair(), xdr);
+    const { foundationAddress } = await readCampaignConfig();
+    if (address !== foundationAddress) {
+      return Response.json(
+        { error: "Esta billetera no es la de la fundación.", code: "not_foundation" },
+        { status: 403 },
+      );
+    }
+
+    await openSession(address);
+    return Response.json({ ok: true });
+  } catch (error) {
+    if (error instanceof SignInError) {
+      return Response.json({ error: error.message }, { status: 400 });
+    }
+    console.error(error);
+    return Response.json({ error: "No pudimos iniciar la sesión." }, { status: 500 });
+  }
+}
+
+/** Cierra la sesión de la fundación. */
+export async function DELETE() {
+  await closeSession();
+  return Response.json({ ok: true });
+}
