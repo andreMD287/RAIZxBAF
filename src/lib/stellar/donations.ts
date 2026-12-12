@@ -14,6 +14,17 @@ export interface HorizonPayment {
   asset_code?: string;
   asset_issuer?: string;
   transaction?: { memo_type?: string; memo?: string };
+  /** Movimientos de saldo cuando el pago lo hace un contrato y no una persona. */
+  asset_balance_changes?: HorizonBalanceChange[];
+}
+
+export interface HorizonBalanceChange {
+  type: string;
+  from?: string;
+  to?: string;
+  amount?: string;
+  asset_code?: string;
+  asset_issuer?: string;
 }
 
 export interface OnChainDonation {
@@ -85,18 +96,19 @@ interface HorizonPage {
   _embedded: { records: HorizonPayment[] };
 }
 
-/** Lee de la red todos los pagos recibidos por la fundación y filtra los de la campaña. */
-export async function fetchDonations(
-  filter: DonationFilter,
+/** Lee de la red todos los movimientos de una cuenta, del más antiguo al más reciente. */
+export async function fetchPayments(
+  address: string,
   horizonUrl: string = HORIZON_URL,
-): Promise<OnChainDonation[]> {
+): Promise<HorizonPayment[]> {
   let url =
-    `${horizonUrl}/accounts/${filter.foundationAddress}/payments` +
+    `${horizonUrl}/accounts/${address}/payments` +
     `?join=transactions&order=asc&limit=${PAGE_SIZE}`;
   const payments: HorizonPayment[] = [];
 
   for (let page = 0; page < MAX_PAGES; page++) {
     const response = await fetch(url, { cache: "no-store" });
+    // Una cuenta que todavía no existe en la red no tiene movimientos.
     if (response.status === 404) return [];
     if (!response.ok) {
       throw new Error(`Horizon respondió ${response.status} al leer los pagos`);
@@ -108,7 +120,15 @@ export async function fetchDonations(
     url = body._links.next.href;
   }
 
-  return selectDonations(payments, filter);
+  return payments;
+}
+
+/** Lee de la red los pagos recibidos por la fundación y deja los que cuentan para la campaña. */
+export async function fetchDonations(
+  filter: DonationFilter,
+  horizonUrl: string = HORIZON_URL,
+): Promise<OnChainDonation[]> {
+  return selectDonations(await fetchPayments(filter.foundationAddress, horizonUrl), filter);
 }
 
 /** Enlace público para que cualquiera repita la misma consulta. */
