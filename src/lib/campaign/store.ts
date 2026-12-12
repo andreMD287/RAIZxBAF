@@ -87,6 +87,22 @@ export function featuredCampaign(
   );
 }
 
+/**
+ * El orden en que el sitio y el panel muestran las campañas: primero las que
+ * están en curso con su aporte bloqueado, luego las que ya terminaron o
+ * vencieron con aporte bloqueado, y al final las que aún no lo tienen.
+ * Dentro de cada grupo, la más reciente primero.
+ */
+export function siteOrder(campaigns: CampaignConfig[], now: Date = new Date()): CampaignConfig[] {
+  const group = (campaign: CampaignConfig) => {
+    if (!has(campaign, "match_locked")) return 2;
+    return isRunning(campaign, now) ? 0 : 1;
+  };
+  return [...campaigns].sort(
+    (a, b) => group(a) - group(b) || Date.parse(b.startsAt) - Date.parse(a.startsAt),
+  );
+}
+
 const ID_PREFIX = "RAIZ-";
 
 /**

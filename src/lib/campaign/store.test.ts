@@ -7,6 +7,7 @@ import {
   parseCampaignFile,
   parseStoreFile,
   serializeCampaignFile,
+  siteOrder,
   serializeStoreFile,
   upsertCampaign,
   upsertNeed,
@@ -130,4 +131,27 @@ test("guardar una necesidad existente la reemplaza y una nueva va al final", () 
   assert.deepEqual(paused.map((item) => item.id), ["ARRIENDO", "COMIDA"]);
   assert.equal(paused[0].active, false);
   assert.deepEqual(upsertNeed(list, need("UTILES")).map((item) => item.id), ["ARRIENDO", "COMIDA", "UTILES"]);
+});
+
+test("el sitio ordena: en curso con aporte, luego terminadas, y al final las que no tienen aporte", () => {
+  const running = campaign("RAIZ-001", {}, ["match_locked"]);
+  const runningNewer = campaign("RAIZ-002", { startsAt: "2026-12-12T10:00:00-05:00" }, ["match_locked"]);
+  const released = campaign("RAIZ-003", { startsAt: "2026-12-12T11:00:00-05:00" }, ["match_locked", "match_released"]);
+  const expired = campaign(
+    "RAIZ-004",
+    { startsAt: "2026-12-01T10:00:00-05:00", deadline: "2026-12-05T23:59:00-05:00" },
+    ["match_locked"],
+  );
+  const waiting = campaign("RAIZ-005", { startsAt: "2026-12-12T11:30:00-05:00" });
+  const ordered = siteOrder([waiting, expired, running, released, runningNewer], now);
+  assert.deepEqual(
+    ordered.map((item) => item.id),
+    ["RAIZ-002", "RAIZ-001", "RAIZ-003", "RAIZ-004", "RAIZ-005"],
+  );
+});
+
+test("ordenar no cambia la lista original", () => {
+  const list = [campaign("RAIZ-001"), campaign("RAIZ-002", {}, ["match_locked"])];
+  siteOrder(list, now);
+  assert.deepEqual(list.map((item) => item.id), ["RAIZ-001", "RAIZ-002"]);
 });

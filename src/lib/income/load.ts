@@ -2,7 +2,7 @@ import { readCampaignConfig, readCampaigns, readNeeds } from "../campaign/config
 import type { CampaignConfig } from "../campaign/types";
 import type { Need } from "../needs/types";
 import { fetchUsdcBalance } from "../stellar/balance";
-import { fetchPayments } from "../stellar/donations";
+import { fetchPayments, type HorizonPayment } from "../stellar/donations";
 import { selectIncome, type Income } from "../stellar/income";
 import { buildIncomeView } from "./build";
 import type { IncomeView } from "./types";
@@ -12,6 +12,8 @@ export interface Ledger {
   foundation: { name: string; address: string };
   campaigns: CampaignConfig[];
   needs: Need[];
+  /** Los movimientos de la cuenta tal como los entrega la red, para no leerlos dos veces. */
+  payments: HorizonPayment[];
   income: Income[];
 }
 
@@ -29,7 +31,7 @@ export async function loadLedger(): Promise<Ledger> {
     campaigns: campaigns.map(({ id, escrowContractId }) => ({ id, escrowContractId })),
     needs,
   });
-  return { foundation, campaigns, needs, income };
+  return { foundation, campaigns, needs, payments, income };
 }
 
 /** La vista de ingresos a partir de un libro ya leído. */
