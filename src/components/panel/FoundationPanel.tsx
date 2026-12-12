@@ -9,6 +9,7 @@ import { IncomeList } from "../income/IncomeList";
 import { ExternalIcon } from "../icons";
 import { MatchMeter } from "../MatchMeter";
 import { BUTTON_INK, BUTTON_OUTLINE, FOCUS, LINK, PAGE } from "../ui";
+import { CampaignTextsForm } from "./CampaignTextsForm";
 import { MatchControl, ShareCampaign } from "./MatchControl";
 import { usePanel } from "./usePanel";
 
@@ -111,6 +112,7 @@ export function FoundationPanel() {
           <MatchMeter campaign={campaign} />
           <MatchControl view={view} onChanged={refresh} />
         </div>
+        <CampaignTextsForm campaign={campaign} onSaved={refresh} />
       </section>
 
       <section className="flex flex-col gap-5" aria-labelledby="ingresos-panel-titulo">
