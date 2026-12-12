@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { foundation } from "@/content/foundation";
 import { BUTTON_ACCENT_SM, FOCUS, PAGE } from "../ui";
 import { Logo } from "./Logo";
@@ -19,9 +20,38 @@ const NAV_LINK = `min-h-11 shrink-0 items-center rounded-full border-2 px-2.5 te
 const NAV_IDLE = "border-transparent hover:border-ink hover:bg-card";
 const NAV_CURRENT = "border-ink bg-palette-2";
 
+/** Los enlaces de sección. `current` es la dirección de la página abierta, si ya se conoce. */
+function Sections({ current }: { current: string | null }) {
+  return (
+    <>
+      {SECTIONS.map((section) => {
+        // Una campaña abierta por su identificador sigue siendo la sección "Campaña".
+        const active =
+          current === section.href ||
+          (section.href !== "/" && current !== null && current.startsWith(`${section.href}/`));
+        return (
+          <Link
+            key={section.href}
+            href={section.href}
+            aria-current={active ? "page" : undefined}
+            // En un teléfono el nombre de la fundación ya lleva al inicio.
+            className={`${NAV_LINK} ${section.wideOnly ? "hidden sm:inline-flex" : "inline-flex"} ${active ? NAV_CURRENT : NAV_IDLE}`}
+          >
+            {section.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** En las páginas con identificador la dirección solo se conoce al abrirlas: se lee aparte. */
+function CurrentSections() {
+  return <Sections current={usePathname()} />;
+}
+
 /** Encabezado de las páginas públicas: quién es la fundación, a dónde ir y cómo donar. */
 export function SiteHeader() {
-  const pathname = usePathname();
   const { donate, donateBusy } = useSite();
 
   return (
@@ -39,20 +69,9 @@ export function SiteHeader() {
           aria-label="Secciones"
           className="order-last -mx-1.5 flex w-full gap-0.5 overflow-x-auto [scrollbar-width:none] md:order-none md:mx-0 md:w-auto"
         >
-          {SECTIONS.map((section) => {
-            const current = pathname === section.href;
-            return (
-              <Link
-                key={section.href}
-                href={section.href}
-                aria-current={current ? "page" : undefined}
-                // En un teléfono el nombre de la fundación ya lleva al inicio.
-                className={`${NAV_LINK} ${section.wideOnly ? "hidden sm:inline-flex" : "inline-flex"} ${current ? NAV_CURRENT : NAV_IDLE}`}
-              >
-                {section.label}
-              </Link>
-            );
-          })}
+          <Suspense fallback={<Sections current={null} />}>
+            <CurrentSections />
+          </Suspense>
         </nav>
 
         <Link href="/fundacion" className={`${NAV_LINK} ${NAV_IDLE} hidden lg:inline-flex`}>

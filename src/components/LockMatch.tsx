@@ -44,7 +44,7 @@ function Terms({ campaign }: { campaign: Campaign }) {
   const { asset, matchAmount, goalAmount, deadline } = campaign;
   const rows = [
     { term: "Tu aporte", detail: `${money(matchAmount)} ${asset}, que quedan retenidos en un contrato de Stellar.` },
-    { term: "La meta", detail: `Que la comunidad done ${money(goalAmount)} ${asset} a la fundación antes del ${dateTime(deadline)}.` },
+    { term: "La meta", detail: `Que antes del ${dateTime(deadline)} la comunidad done ${money(goalAmount)} ${asset} a la fundación.` },
     {
       term: "Si se cumple",
       detail: `El contrato entrega tu aporte a la fundación: recibe ${money(netOfEscrowFee(matchAmount))} ${asset}, porque el contrato cobra ${ESCROW_FEE_LABEL} de comisión.`,
