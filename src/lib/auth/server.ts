@@ -24,8 +24,12 @@ export function serverKeypair(): Keypair {
   return Keypair.fromSecret(secret);
 }
 
-/** Llave de las sesiones. Si no se define una propia, se deriva de la del servidor. */
-function sessionSecret(): string {
+/**
+ * Llave con la que el servidor sella lo que entrega: las sesiones y los
+ * comprobantes de las transacciones que prepara. Si no se define una propia,
+ * se deriva de la del servidor.
+ */
+export function sessionSecret(): string {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
   return createHash("sha256").update(`sesion:${serverKeypair().secret()}`).digest("hex");
 }
