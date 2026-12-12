@@ -1,7 +1,13 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { InView } from "@/components/motion/InView";
+import { Marquee } from "@/components/motion/Marquee";
+import { RiseText } from "@/components/motion/RiseText";
+import { Sticker } from "@/components/motion/Sticker";
 import { DonateButton } from "@/components/site/DonateButton";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
-import { BUTTON_OUTLINE, LINK, PAGE } from "@/components/ui";
+import { Sprout } from "@/components/site/Sprout";
+import { BUTTON_OUTLINE_LG, H1, H2, PAGE } from "@/components/ui";
 import { foundation } from "@/content/foundation";
 
 /** Un color de la paleta por actividad, igual que los tramos del medidor. */
@@ -13,118 +19,207 @@ const ACTIVITY_COLORS = [
   "bg-palette-4",
 ];
 
+const TAPE = [
+  { text: "Dona en un minuto", color: "text-palette-2" },
+  { text: "Mira a dónde llega", color: "text-palette-1" },
+  { text: "Comprueba cada donación", color: "text-palette-5" },
+];
+
 const DONATION_STEPS = [
   {
     title: "Conecta tu billetera",
     detail:
       "Sirve Freighter o cualquier billetera de Stellar. No creas una cuenta ni dejas datos personales.",
+    note: "Sin registro",
+    color: "bg-palette-2",
   },
   {
-    title: "Elige cuánto donar",
+    title: "Elige para qué y cuánto",
     detail:
       "Donas en USDC, una moneda digital que vale un dólar. El dinero llega directo a la cuenta de la fundación, sin intermediarios.",
+    note: "Directo a la fundación",
+    color: "bg-palette-5",
   },
   {
     title: "Guarda tu comprobante",
     detail:
       "Cada donación queda registrada en la red de Stellar. La encuentras cuando quieras en Mis donaciones.",
+    note: "Queda para siempre",
+    color: "bg-palette-1",
   },
 ];
 
-const H2 = "font-display text-3xl leading-tight font-semibold tracking-tight sm:text-4xl";
+const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
+
+function Spark({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`mx-6 size-8 shrink-0 sm:mx-10 sm:size-12 ${className}`}>
+      <path d="M12 0c1 7 4 10 12 12-8 2-11 5-12 12-1-7-4-10-12-12 8-2 11-5 12-12Z" fill="currentColor" />
+    </svg>
+  );
+}
 
 export default function Home() {
   return (
-    <main className="flex flex-col gap-16 py-10 sm:gap-24 sm:py-16">
-      <section className={`${PAGE} flex flex-col gap-6 sm:gap-8`}>
-        <p className="w-fit rounded-full bg-palette-4 px-3.5 py-1 font-medium">
-          {foundation.place}, desde {foundation.since}
-        </p>
-        <h1 className="max-w-[20ch] font-display text-5xl leading-[0.98] font-semibold tracking-tight text-balance sm:text-7xl">
-          {foundation.headline}
-        </h1>
-        <p className="max-w-[58ch] text-lg text-muted-foreground sm:text-xl">
-          {foundation.summary} Aquí puedes donar, ver cuánto ha recibido la fundación y comprobar
-          cada movimiento.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <DonateButton />
-          <Link href="/transparencia" className={`${BUTTON_OUTLINE} min-h-12 px-6`}>
-            Ver lo que ha recibido
-          </Link>
-        </div>
+    <main className="flex flex-col gap-20 overflow-x-clip pb-20 sm:gap-28 sm:pb-28">
+      {/* ── Entrada ─────────────────────────────────────────── */}
+      <section className={`${PAGE} grid items-center gap-12 pt-10 lg:grid-cols-[7fr_5fr] lg:gap-10 lg:pt-16`}>
+        <InView amount={0.1} className="flex flex-col gap-7">
+          <h1 className={`${H1} text-[clamp(2.9rem,8.2vw,6.25rem)]`}>
+            <RiseText text={foundation.headline} />
+          </h1>
+          <p className="rise-block max-w-[52ch] text-lg sm:text-xl" style={delay(520)}>
+            {foundation.summary} Aquí puedes donar, ver cuánto ha recibido la fundación y comprobar
+            cada movimiento.
+          </p>
+          <div className="rise-block flex flex-wrap items-center gap-4" style={delay(660)}>
+            <DonateButton />
+            <Link href="/transparencia" className={BUTTON_OUTLINE_LG}>
+              Ver lo que ha recibido
+            </Link>
+          </div>
+        </InView>
+
+        <InView amount={0.2} className="relative mx-auto w-full max-w-[22rem] lg:max-w-none">
+          <div className="rounded-[2.75rem] border-2 border-ink bg-palette-4 px-6 pt-6 shadow-hard-lg">
+            <Sprout className="mx-auto block w-full max-w-[21rem]" />
+          </div>
+          <div style={delay(1500)}>
+            <Sticker color="bg-palette-2" tilt={-7} order={0} className="absolute -top-4 -left-3 text-lg sm:text-xl">
+              desde {foundation.since}
+            </Sticker>
+            <Sticker color="bg-palette-1" tilt={5} order={1} className="absolute top-[38%] -right-4 text-lg sm:-right-6 sm:text-xl">
+              {foundation.children} niños y niñas
+            </Sticker>
+            <Sticker color="bg-palette-5" tilt={-4} order={2} className="absolute -bottom-4 left-6 text-lg sm:text-xl">
+              {foundation.place}
+            </Sticker>
+          </div>
+        </InView>
       </section>
 
+      {/* ── Cinta ───────────────────────────────────────────── */}
+      <div className="-mx-4 -rotate-[1.5deg] border-y-2 border-ink bg-ink py-3 sm:py-4">
+        <Marquee seconds={30}>
+          {TAPE.map((item) => (
+            <span key={item.text} className={`flex items-center ${item.color}`}>
+              <span className="font-display text-4xl leading-none font-extrabold tracking-[-0.03em] whitespace-nowrap sm:text-6xl">
+                {item.text}
+              </span>
+              <Spark className="text-on-ink" />
+            </span>
+          ))}
+        </Marquee>
+      </div>
+
+      {/* ── Campaña con contrapartida ───────────────────────── */}
       <section className={PAGE} aria-labelledby="campana-titulo">
         <HomeCampaign />
       </section>
 
-      <section className={`${PAGE} grid gap-8 lg:grid-cols-[4fr_7fr] lg:gap-14`} aria-labelledby="hacemos-titulo">
-        <div className="flex flex-col gap-3">
-          <h2 id="hacemos-titulo" className={H2}>
-            Qué hacemos con los niños y niñas
+      {/* ── Qué hacemos ─────────────────────────────────────── */}
+      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="hacemos-titulo">
+        <InView className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <h2 id="hacemos-titulo" className={`${H2} max-w-[14ch]`}>
+            <RiseText text="Qué hacemos con los niños y niñas" />
           </h2>
-          <p className="max-w-[44ch] text-lg text-muted-foreground">
+          <p className="rise-block max-w-[38ch] text-lg" style={delay(300)}>
             {foundation.children} niños y niñas pasan sus días con nosotros. Esto es lo que
             encuentran.
           </p>
-        </div>
-        <ul className="flex flex-col divide-y divide-border border-y border-border">
+        </InView>
+        <ul className="border-t-2 border-ink">
           {foundation.activities.map((activity, index) => (
-            <li key={activity.title} className="flex gap-4 py-4 sm:gap-5 sm:py-5">
+            <li
+              key={activity.title}
+              className="group relative isolate overflow-hidden border-b-2 border-ink"
+            >
+              {/* El color de la actividad sube desde abajo al pasar el cursor. */}
               <span
                 aria-hidden="true"
-                className={`mt-1 h-12 w-3 shrink-0 rounded-full ${ACTIVITY_COLORS[index % ACTIVITY_COLORS.length]}`}
+                className={`absolute inset-0 -z-10 origin-bottom scale-y-0 transition-transform duration-300 ease-out group-hover:scale-y-100 ${ACTIVITY_COLORS[index % ACTIVITY_COLORS.length]}`}
               />
-              <div className="flex flex-col gap-0.5">
-                <h3 className="font-display text-xl font-semibold sm:text-2xl">{activity.title}</h3>
-                <p className="max-w-[56ch] text-muted-foreground">{activity.detail}</p>
+              <div className="flex flex-col gap-1 py-5 transition-transform duration-300 ease-out group-hover:translate-x-3 sm:flex-row sm:items-center sm:gap-8 sm:py-6">
+                <span
+                  aria-hidden="true"
+                  className={`hidden size-5 shrink-0 rotate-12 rounded-md border-2 border-ink sm:block ${ACTIVITY_COLORS[index % ACTIVITY_COLORS.length]}`}
+                />
+                <h3 className="font-display text-3xl leading-none font-extrabold tracking-[-0.03em] sm:text-5xl">
+                  {activity.title}
+                </h3>
+                <p className="max-w-[34ch] sm:ml-auto sm:text-right sm:text-lg">{activity.detail}</p>
               </div>
             </li>
           ))}
         </ul>
       </section>
 
+      {/* ── Cómo donar: tres tarjetas que se apilan al bajar ── */}
       <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="donar-titulo">
-        <h2 id="donar-titulo" className={H2}>
-          Cómo donar
-        </h2>
-        <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
+        <InView>
+          <h2 id="donar-titulo" className={H2}>
+            <RiseText text="Cómo donar" />
+          </h2>
+        </InView>
+        <ol className="flex flex-col gap-5">
           {DONATION_STEPS.map((step, index) => (
-            <li key={step.title} className="flex flex-col gap-3 border-t-2 border-ink pt-4">
-              <span className="font-display text-5xl leading-none font-semibold text-primary tabular-nums">
-                {index + 1}
-              </span>
-              <h3 className="font-display text-xl font-semibold sm:text-2xl">{step.title}</h3>
-              <p className="max-w-[40ch] text-muted-foreground">{step.detail}</p>
+            <li
+              key={step.title}
+              className="sticky top-[calc(7.5rem+var(--i)*0.9rem)] md:top-[calc(5.75rem+var(--i)*1.1rem)]"
+              style={{ "--i": index } as CSSProperties}
+            >
+              <article
+                className={`grid min-h-64 gap-x-8 gap-y-4 rounded-3xl border-2 border-ink p-6 shadow-hard sm:min-h-72 sm:grid-cols-[auto_1fr_auto] sm:p-10 ${step.color}`}
+              >
+                <span className="font-display text-7xl leading-[0.8] font-extrabold tracking-[-0.06em] tabular-nums sm:text-9xl">
+                  0{index + 1}
+                </span>
+                <div className="flex flex-col gap-2 sm:pt-2">
+                  <h3 className="font-display text-3xl leading-none font-extrabold tracking-[-0.03em] sm:text-5xl">
+                    {step.title}
+                  </h3>
+                  <p className="max-w-[44ch] sm:text-lg">{step.detail}</p>
+                </div>
+                <p className="h-fit w-fit rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-on-ink">
+                  {step.note}
+                </p>
+              </article>
             </li>
           ))}
         </ol>
       </section>
 
+      {/* ── Para qué sirve ──────────────────────────────────── */}
       <section className={PAGE} aria-labelledby="destino-titulo">
-        <div className="grid gap-8 rounded-3xl bg-muted p-6 sm:p-10 lg:grid-cols-2 lg:gap-14">
-          <div className="flex flex-col gap-3">
+        <InView className="grid gap-10 rounded-[2.5rem] border-2 border-ink bg-card p-6 shadow-hard-lg sm:p-12 lg:grid-cols-2 lg:gap-14">
+          <div className="flex flex-col items-start gap-5">
             <h2 id="destino-titulo" className={H2}>
-              Para qué sirve lo que donas
+              <RiseText text="Para qué sirve lo que donas" />
             </h2>
-            <p className="max-w-[46ch] text-lg text-muted-foreground">
-              La fundación publica cada donación que recibe. Cualquier persona puede revisar las
-              donaciones, una por una, sin pedir permiso.
+            <p className="max-w-[44ch] text-lg">
+              La fundación publica cada donación que recibe. Cualquier persona puede revisarlas,
+              una por una, sin pedir permiso.
             </p>
-            <Link href="/transparencia" className={`${LINK} mt-1 w-fit text-lg`}>
-              Revisar las donaciones recibidas
+            <Link href="/transparencia" className={BUTTON_OUTLINE_LG}>
+              Revisar las donaciones
             </Link>
           </div>
-          <ul className="flex flex-col gap-3">
-            {foundation.goals.map((goal) => (
-              <li key={goal} className="flex items-start gap-3 text-lg">
-                <span aria-hidden="true" className="mt-2.5 size-2.5 shrink-0 rounded-full bg-primary" />
+          <ul className="flex flex-col justify-center gap-3">
+            {foundation.goals.map((goal, index) => (
+              <li
+                key={goal}
+                className="rise-block flex items-center gap-4 rounded-2xl border-2 border-ink px-4 py-3 text-lg font-semibold"
+                style={{ "--i": index, "--delay": "250ms" } as CSSProperties}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-4 shrink-0 rotate-12 rounded-sm border-2 border-ink ${ACTIVITY_COLORS[index % ACTIVITY_COLORS.length]}`}
+                />
                 {goal}
               </li>
             ))}
           </ul>
-        </div>
+        </InView>
       </section>
     </main>
   );
