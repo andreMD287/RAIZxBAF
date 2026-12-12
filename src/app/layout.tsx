@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
-import { Figtree, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import { Toaster } from "sileo";
 import "./globals.css";
 
+/** Titulares y cifras. */
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+});
+
+/** Texto corrido. */
 const figtree = Figtree({
   variable: "--font-figtree",
   subsets: ["latin"],
 });
 
+/** Solo para direcciones de billetera. */
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -23,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${figtree.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {children}

@@ -2,3 +2,13 @@
 export function shortAddress(address: string): string {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
+
+/** Montos como se escriben en Colombia: 1.250,5 */
+export function money(amount: number): string {
+  return amount.toLocaleString("es-CO", { maximumFractionDigits: 2 });
+}
+
+/** 12 dic 2026, 11:59 p. m. */
+export function dateTime(iso: string): string {
+  return new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
+}
