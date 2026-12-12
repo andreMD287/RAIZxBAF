@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Campaign, CampaignStatus } from "@/lib/campaign/types";
 import { dateTime, money } from "@/lib/campaign/format";
 import { ExternalIcon } from "./icons";
@@ -39,8 +40,9 @@ const LINK_ON_INK = `inline-flex min-h-11 items-center gap-1 rounded-sm font-sem
 const H2 = "font-display text-3xl leading-none font-extrabold tracking-[-0.03em] sm:text-4xl";
 
 export function CampaignPage({ campaign, onDonate, donateBusy = false }: CampaignPageProps) {
-  const canDonate = campaign.status === "open" && onDonate;
-  const preparing = campaign.status === "open" && !campaign.escrowUrl;
+  // Mientras el aporte no esté bloqueado la campaña no recibe donaciones para su meta.
+  const preparing = campaign.status === "open" && !campaign.matchLocked;
+  const canDonate = campaign.status === "open" && campaign.matchLocked && onDonate;
   const sticker = STATUS_STICKER[campaign.status];
 
   return (
@@ -83,6 +85,11 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
           <p className="text-on-ink-muted">
             Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>
           </p>
+          {preparing && (
+            <Link href={`/aporte/${campaign.id}`} className={LINK_ON_INK}>
+              Soy quien pone el aporte: bloquearlo
+            </Link>
+          )}
           {campaign.escrowUrl && (
             <a
               className={`${LINK_ON_INK} sm:ml-auto`}
@@ -90,7 +97,7 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
               target="_blank"
               rel="noreferrer"
             >
-              Verificar el aporte bloqueado
+              {campaign.matchLocked ? "Verificar el aporte bloqueado" : "Ver el contrato en la red"}
               <ExternalIcon />
             </a>
           )}

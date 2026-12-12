@@ -23,6 +23,13 @@ const AFTER_DONATION_MS = 4000;
 export type CampaignState =
   | { kind: "loading" }
   | { kind: "ready"; campaign: Campaign }
+  /** La fundación no tiene ninguna campaña con su aporte bloqueado. */
+  | { kind: "empty" }
+  | { kind: "error"; message: string };
+
+type CampaignsState =
+  | { kind: "loading" }
+  | { kind: "ready"; campaigns: Campaign[] }
   | { kind: "error"; message: string };
 
 /** Siempre se puede donar sin destino, aunque la lista de necesidades no haya cargado. */
@@ -34,7 +41,10 @@ const GENERAL_TARGET: DonationTarget = {
 
 interface Site {
   wallet: Wallet;
+  /** La campaña que el sitio muestra primero: la más reciente con su aporte bloqueado. */
   state: CampaignState;
+  /** Todas las campañas, incluidas las que aún esperan su aporte; null mientras cargan. */
+  campaigns: Campaign[] | null;
   /** Las necesidades de la fundación con lo recibido; null mientras cargan. */
   needs: NeedView[] | null;
   /** Vuelve a leer la campaña y las necesidades de la red. */
@@ -58,16 +68,16 @@ export function useSite(): Site {
   return site;
 }
 
-async function fetchCampaign(): Promise<CampaignState> {
+async function fetchCampaigns(): Promise<CampaignsState> {
   try {
-    const response = await fetch("/api/campaign", { cache: "no-store" });
+    const response = await fetch("/api/campanas", { cache: "no-store" });
     const body = await response.json();
     if (!response.ok) {
-      return { kind: "error", message: body.error ?? "No se pudo leer la campaña" };
+      return { kind: "error", message: body.error ?? "No se pudieron leer las campañas" };
     }
-    return { kind: "ready", campaign: body as Campaign };
+    return { kind: "ready", campaigns: body as Campaign[] };
   } catch {
-    return { kind: "error", message: "No se pudo leer la campaña" };
+    return { kind: "error", message: "No se pudieron leer las campañas" };
   }
 }
 
@@ -82,7 +92,7 @@ async function fetchNeeds(): Promise<NeedView[] | null> {
 }
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<CampaignState>({ kind: "loading" });
+  const [loaded, setLoaded] = useState<CampaignsState>({ kind: "loading" });
   const [needs, setNeeds] = useState<NeedView[] | null>(null);
   /** A qué llega marcado el diálogo abierto; null cuando está cerrado. */
   const [donating, setDonating] = useState<string | null>(null);
@@ -92,10 +102,10 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const wallet = useWallet();
 
   const refresh = useCallback(async () => {
-    const [nextCampaign, nextNeeds] = await Promise.all([fetchCampaign(), fetchNeeds()]);
+    const [nextCampaigns, nextNeeds] = await Promise.all([fetchCampaigns(), fetchNeeds()]);
     // Un fallo momentáneo no debe borrar lo que ya se muestra.
-    setState((current) =>
-      nextCampaign.kind === "error" && current.kind === "ready" ? current : nextCampaign,
+    setLoaded((current) =>
+      nextCampaigns.kind === "error" && current.kind === "ready" ? current : nextCampaigns,
     );
     setNeeds((current) => nextNeeds ?? current);
   }, []);
@@ -110,7 +120,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const { address, connect, disconnect } = wallet;
-  const campaign = state.kind === "ready" ? state.campaign : null;
+  const campaigns = loaded.kind === "ready" ? loaded.campaigns : null;
+
+  const state = useMemo<CampaignState>(() => {
+    if (loaded.kind !== "ready") return loaded;
+    // El servidor las entrega ordenadas: la primera con aporte bloqueado es la destacada.
+    const featured = loaded.campaigns.find((campaign) => campaign.matchLocked);
+    return featured ? { kind: "ready", campaign: featured } : { kind: "empty" };
+  }, [loaded]);
 
   const targets = useMemo<DonationTarget[]>(() => {
     const fromNeeds: DonationTarget[] = (needs ?? [])
@@ -119,16 +136,17 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     const list = fromNeeds.some((item) => item.id === GENERAL_ID)
       ? fromNeeds
       : [GENERAL_TARGET, ...fromNeeds];
-    if (campaign?.status === "open") {
+    for (const campaign of campaigns ?? []) {
+      if (campaign.status !== "open" || !campaign.matchLocked) continue;
       list.push({
         id: campaign.id,
         title: campaign.title,
         description: `Campaña con meta: si la comunidad llega a ${money(campaign.goalAmount)} ${campaign.asset}, un donante aporta ${money(campaign.matchAmount)} más.`,
-        badge: "Vale el doble",
+        badge: "Con contrapartida",
       });
     }
     return list;
-  }, [needs, campaign]);
+  }, [needs, campaigns]);
 
   // El selector de billeteras se abre antes que el diálogo: un diálogo modal
   // dejaría inactivo todo lo demás, incluido el selector.
@@ -174,8 +192,17 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   );
 
   const site = useMemo<Site>(
-    () => ({ wallet, state, needs, refresh, donate, donateBusy: wallet.connecting, donationsMade }),
-    [wallet, state, needs, refresh, donate, donationsMade],
+    () => ({
+      wallet,
+      state,
+      campaigns,
+      needs,
+      refresh,
+      donate,
+      donateBusy: wallet.connecting,
+      donationsMade,
+    }),
+    [wallet, state, campaigns, needs, refresh, donate, donationsMade],
   );
 
   return (

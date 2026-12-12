@@ -21,6 +21,8 @@ export function HomeCampaign() {
       </div>
     );
   }
+  // Sin campaña con contrapartida, el inicio se queda con las necesidades.
+  if (state.kind === "empty") return null;
   if (state.kind === "error") {
     return (
       <div className="flex flex-col items-start gap-4 rounded-3xl border-2 border-ink bg-card p-6 shadow-hard">
@@ -43,7 +45,7 @@ export function HomeCampaign() {
         tilt={4}
         className="absolute -top-5 right-5 text-base sm:right-10 sm:text-lg"
       >
-        Tu donación vale el doble
+        Con contrapartida
       </Sticker>
       <div className="flex flex-col gap-2 pt-3">
         <h2
@@ -68,7 +70,7 @@ export function HomeCampaign() {
         <p className="text-on-ink-muted">
           Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>
         </p>
-        <Link href="/campana" className={`${LINK_ON_INK} sm:ml-auto`}>
+        <Link href={`/campana/${campaign.id}`} className={`${LINK_ON_INK} sm:ml-auto`}>
           Ver la campaña completa
         </Link>
       </div>
