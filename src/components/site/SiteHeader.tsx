@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { foundation } from "@/content/foundation";
 import { BUTTON_ACCENT, FOCUS, PAGE } from "../ui";
+import { Logo } from "./Logo";
 import { useSite } from "./SiteProvider";
 
 const SECTIONS = [
@@ -28,7 +29,7 @@ export function SiteHeader() {
           href="/"
           className={`mr-auto inline-flex min-h-11 items-center gap-2.5 rounded-full font-display text-lg font-semibold ${FOCUS}`}
         >
-          <Seed />
+          <Logo />
           {foundation.shortName}
         </Link>
 
@@ -66,17 +67,5 @@ export function SiteHeader() {
         )}
       </div>
     </header>
-  );
-}
-
-/** Marca de la fundación: una semilla que brota, con los colores de la paleta. */
-function Seed() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-8 shrink-0">
-      <circle cx="16" cy="16" r="16" className="fill-ink" />
-      <path d="M16 25V13" className="stroke-palette-4" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M16 16c-5.2 0-7.5-2.6-7.5-6.4 4.6 0 7.5 2 7.5 6.4Z" className="fill-palette-5" />
-      <path d="M16 13.4c0-4.2 2.6-6.4 7-6.4 0 4-2.2 6.4-7 6.4Z" className="fill-palette-1" />
-    </svg>
   );
 }
