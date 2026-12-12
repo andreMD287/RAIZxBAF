@@ -30,7 +30,7 @@ const FIELDS: { name: CampaignTextField; label: string; help: string; long?: boo
   },
 ];
 
-const INPUT = `w-full rounded-xl border bg-card px-3.5 py-2.5 text-base ${FOCUS}`;
+const INPUT = `w-full rounded-xl border-2 bg-card px-3.5 py-2.5 text-base ${FOCUS}`;
 
 /** Formulario para que la fundación cambie los textos de su campaña. */
 export function CampaignTextsForm({
@@ -100,9 +100,9 @@ export function CampaignTextsForm({
     <form
       onSubmit={save}
       noValidate
-      className="flex flex-col gap-5 rounded-3xl border border-border bg-card p-5 sm:p-8"
+      className="flex flex-col gap-5 rounded-3xl border-2 border-ink bg-card p-5 shadow-hard sm:p-8"
     >
-      <h3 className="font-display text-xl font-semibold sm:text-2xl">Textos de la campaña</h3>
+      <h3 className="font-display text-2xl leading-none font-extrabold tracking-[-0.02em]">Textos de la campaña</h3>
       {FIELDS.map((field) => {
         const id = `campana-${field.name}`;
         const error = errors[field.name];
@@ -114,13 +114,13 @@ export function CampaignTextsForm({
           maxLength: max,
           "aria-invalid": error ? true : undefined,
           "aria-describedby": `${id}-ayuda`,
-          className: `${INPUT} ${error ? "border-destructive" : "border-border"}`,
+          className: `${INPUT} ${error ? "border-destructive" : "border-ink"}`,
           onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
             setValues((current) => ({ ...current, [field.name]: event.target.value })),
         };
         return (
           <div key={field.name} className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="font-medium">
+            <label htmlFor={id} className="font-semibold">
               {field.label}
             </label>
             {field.long ? <textarea rows={3} {...shared} /> : <input type="text" {...shared} />}

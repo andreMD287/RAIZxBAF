@@ -69,16 +69,16 @@ export function SignIn() {
   return (
     <main className={`${PAGE} flex flex-col gap-8 py-12 sm:py-20`}>
       <div className="flex max-w-[40rem] flex-col gap-5">
-        <h1 className="font-display text-5xl leading-[0.98] font-semibold tracking-tight text-balance sm:text-6xl">
+        <h1 className="font-display text-6xl leading-[0.92] font-extrabold tracking-[-0.035em] text-balance sm:text-8xl">
           Panel de la fundación
         </h1>
-        <p className="text-lg text-muted-foreground sm:text-xl">
+        <p className="text-lg sm:text-xl">
           Aquí ves las donaciones que llegan, descargas el reporte y pides la entrega del aporte
           de contrapartida cuando se cumple la meta.
         </p>
       </div>
 
-      <div className="flex max-w-[40rem] flex-col items-start gap-4 rounded-3xl bg-muted p-6 sm:p-8">
+      <div className="flex max-w-[40rem] flex-col items-start gap-5 rounded-[2.5rem] border-2 border-ink bg-palette-4 p-6 shadow-hard-lg sm:p-10">
         <p className="text-lg">
           Para entrar, firma con la billetera donde la fundación recibe las donaciones. No hay
           contraseña: la firma prueba que la billetera es tuya y no mueve dinero.
@@ -107,7 +107,7 @@ export function SignIn() {
           </p>
         )}
         {error && (
-          <p role="alert" className="font-medium text-destructive">
+          <p role="alert" className="font-semibold text-destructive">
             {error}
           </p>
         )}
