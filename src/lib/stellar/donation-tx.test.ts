@@ -11,7 +11,13 @@ import {
 } from "@stellar/stellar-sdk";
 import type { CampaignConfig } from "../campaign/types";
 import { toStroops } from "../campaign/money";
-import { DonationError, validateSignedDonation } from "./donation-tx";
+import {
+  campaignTarget,
+  DonationError,
+  donationMemoOf,
+  validateSignedDonation,
+  type DonationTarget,
+} from "./donation-tx";
 import { NETWORK_PASSPHRASE, USDC } from "./network";
 
 const donor = Keypair.random();
@@ -65,15 +71,26 @@ function donationXdr(options: TxOptions = {}): string {
   return tx.toXDR();
 }
 
-function assertRejected(xdr: string, code: DonationError["code"] = "invalid_transaction") {
+const target = campaignTarget(config);
+const needTarget: DonationTarget = {
+  foundationAddress: foundation.publicKey(),
+  memo: "ARRIENDO-LUGAR",
+  excludedDonors: [foundation.publicKey()],
+};
+
+function assertRejected(
+  xdr: string,
+  code: DonationError["code"] = "invalid_transaction",
+  to: DonationTarget = target,
+) {
   assert.throws(
-    () => validateSignedDonation(xdr, config),
+    () => validateSignedDonation(xdr, to),
     (error: unknown) => error instanceof DonationError && error.code === code,
   );
 }
 
 test("acepta una donación firmada a la fundación con el memo de la campaña", () => {
-  const donation = validateSignedDonation(donationXdr(), config);
+  const donation = validateSignedDonation(donationXdr(), target);
   assert.equal(donation.donor, donor.publicKey());
   assert.equal(donation.amount, toStroops("12.5"));
 });
@@ -97,4 +114,29 @@ test("rechaza transacciones con más de una operación", () => {
 
 test("la fundación y el donante de la contrapartida no pueden donar a la meta", () => {
   assertRejected(donationXdr({ signer: matchDonor }), "donor_not_allowed");
+});
+
+test("acepta una donación con el memo de una necesidad y rechaza la de otro destino", () => {
+  const xdr = donationXdr({ memo: Memo.text("ARRIENDO-LUGAR") });
+  assert.equal(validateSignedDonation(xdr, needTarget).amount, toStroops("12.5"));
+  assertRejected(xdr);
+  assertRejected(donationXdr(), "invalid_transaction", needTarget);
+});
+
+test("el donante de la contrapartida sí puede donar a una necesidad", () => {
+  const xdr = donationXdr({ signer: matchDonor, memo: Memo.text("ARRIENDO-LUGAR") });
+  assert.equal(validateSignedDonation(xdr, needTarget).donor, matchDonor.publicKey());
+});
+
+test("la fundación no puede donarse a sí misma en ningún destino", () => {
+  const xdr = donationXdr({ signer: foundation, memo: Memo.text("ARRIENDO-LUGAR") });
+  assertRejected(xdr, "donor_not_allowed", needTarget);
+  assertRejected(donationXdr({ signer: foundation }), "donor_not_allowed");
+});
+
+test("lee el memo de una transacción firmada para saber a dónde va", () => {
+  assert.equal(donationMemoOf(donationXdr()), "RAIZ-001");
+  assert.equal(donationMemoOf(donationXdr({ memo: Memo.text("GENERAL") })), "GENERAL");
+  assert.equal(donationMemoOf(donationXdr({ memo: Memo.none() })), null);
+  assert.equal(donationMemoOf("esto no es una transacción"), null);
 });

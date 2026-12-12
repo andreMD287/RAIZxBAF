@@ -15,6 +15,8 @@ export type DonationErrorCode =
   | "invalid_address"
   | "invalid_amount"
   | "donor_not_allowed"
+  | "unknown_destination"
+  | "destination_closed"
   | "account_not_found"
   | "no_trustline"
   | "insufficient_balance"
@@ -47,29 +49,55 @@ function parseAmount(amount: string): bigint {
   return stroops;
 }
 
-function assertDonorAllowed(donor: string, config: CampaignConfig): void {
+/**
+ * A dónde va una donación: siempre a la cuenta de la fundación, y el memo
+ * dice para qué es (una campaña, una necesidad o donde más se necesite).
+ */
+export interface DonationTarget {
+  foundationAddress: string;
+  memo: string;
+  /** Billeteras que no pueden donar a este destino. */
+  excludedDonors: string[];
+}
+
+/** El destino de las donaciones que cuentan para la meta de una campaña. */
+export function campaignTarget(config: CampaignConfig): DonationTarget {
+  return {
+    foundationAddress: config.foundationAddress,
+    memo: config.id,
+    excludedDonors: [config.foundationAddress, config.matchDonorAddress],
+  };
+}
+
+function assertDonorAllowed(donor: string, target: DonationTarget): void {
   if (!StrKey.isValidEd25519PublicKey(donor)) {
     throw new DonationError("invalid_address", "La dirección de la wallet no es válida.");
   }
-  if (donor === config.foundationAddress || donor === config.matchDonorAddress) {
+  if (donor === target.foundationAddress) {
     throw new DonationError(
       "donor_not_allowed",
-      "Esta wallet es de la fundación o del donante de la contrapartida y no cuenta para la meta.",
+      "Esta es la wallet de la fundación: no puede donarse a sí misma.",
+    );
+  }
+  if (target.excludedDonors.includes(donor)) {
+    throw new DonationError(
+      "donor_not_allowed",
+      "Esta wallet es del donante de la contrapartida y no cuenta para la meta.",
     );
   }
 }
 
 /**
  * Arma la donación sin firmar: un pago de USDC a la fundación con el memo
- * de la campaña. La wallet del donante solo tiene que revisarla y firmarla.
+ * de su destino. La wallet del donante solo tiene que revisarla y firmarla.
  */
 export async function buildDonationTx(
   donor: string,
   amount: string,
-  config: CampaignConfig,
+  target: DonationTarget,
   horizonUrl: string = HORIZON_URL,
 ): Promise<string> {
-  assertDonorAllowed(donor, config);
+  assertDonorAllowed(donor, target);
   const stroops = parseAmount(amount);
 
   const server = new Horizon.Server(horizonUrl);
@@ -108,12 +136,12 @@ export async function buildDonationTx(
   })
     .addOperation(
       Operation.payment({
-        destination: config.foundationAddress,
+        destination: target.foundationAddress,
         asset: USDC,
         amount: stroopsToAmount(stroops),
       }),
     )
-    .addMemo(Memo.text(config.id))
+    .addMemo(Memo.text(target.memo))
     .setTimeout(SIGNING_WINDOW_SECONDS)
     .build()
     .toXDR();
@@ -133,12 +161,26 @@ export interface ValidatedDonation {
 }
 
 /**
+ * El memo de texto de una transacción firmada, para saber a qué destino va
+ * cuando quien la envía no lo dice. Null si no se puede leer o no lleva memo.
+ */
+export function donationMemoOf(signedXdr: string): string | null {
+  try {
+    const tx = TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
+    if (tx instanceof FeeBumpTransaction || tx.memo.type !== "text") return null;
+    return memoText(tx.memo.value);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Antes de enviar a la red lo que firmó la wallet, se comprueba que sea
- * exactamente una donación a esta campaña: el servidor no reenvía nada más.
+ * exactamente una donación a ese destino: el servidor no reenvía nada más.
  */
 export function validateSignedDonation(
   signedXdr: string,
-  config: CampaignConfig,
+  target: DonationTarget,
 ): ValidatedDonation {
   const invalid = (reason: string) =>
     new DonationError("invalid_transaction", `La transacción no es una donación válida: ${reason}.`);
@@ -155,18 +197,18 @@ export function validateSignedDonation(
 
   const [operation] = tx.operations;
   if (operation.type !== "payment") throw invalid("no es un pago");
-  if (operation.destination !== config.foundationAddress) {
+  if (operation.destination !== target.foundationAddress) {
     throw invalid("el destino no es la fundación");
   }
   if (operation.asset.getCode() !== USDC.code || operation.asset.getIssuer() !== USDC_ISSUER) {
     throw invalid("no es USDC");
   }
-  if (tx.memo.type !== "text" || memoText(tx.memo.value) !== config.id) {
-    throw invalid("no lleva el memo de la campaña");
+  if (tx.memo.type !== "text" || memoText(tx.memo.value) !== target.memo) {
+    throw invalid("no lleva el memo de su destino");
   }
 
   const donor = operation.source ?? tx.source;
-  assertDonorAllowed(donor, config);
+  assertDonorAllowed(donor, target);
   return { donor, amount: parseAmount(operation.amount) };
 }
 
