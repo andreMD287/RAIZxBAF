@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  featuredCampaign,
+  isRunning,
+  nextCampaignId,
+  parseCampaignFile,
+  serializeCampaignFile,
+  upsertCampaign,
+} from "./store";
+import type { CampaignConfig, CampaignEventKind } from "./types";
+
+const now = new Date("2026-12-12T12:00:00-05:00");
+
+function campaign(id: string, overrides: Partial<CampaignConfig> = {}, events: CampaignEventKind[] = []): CampaignConfig {
+  return {
+    id,
+    title: `Campaña ${id}`,
+    foundationName: "Fundación de prueba",
+    program: "Programa",
+    matchDonorName: "Donante",
+    goalAmount: "200",
+    matchAmount: "200",
+    startsAt: "2026-12-12T08:00:00-05:00",
+    deadline: "2026-12-13T23:59:00-05:00",
+    foundationAddress: "GFOUNDATION",
+    matchDonorAddress: "GDONOR",
+    verifierAddress: "GVERIFIER",
+    resolverAddress: "GRESOLVER",
+    escrowContractId: null,
+    events: events.map((kind) => ({ kind, at: "2026-12-12T09:00:00-05:00", txUrl: "https://ejemplo/tx" })),
+    ...overrides,
+  };
+}
+
+test("el archivo con una sola campaña, como se guardaba antes, se sigue leyendo", () => {
+  const legacy = JSON.stringify(campaign("RAIZ-001"));
+  assert.deepEqual(parseCampaignFile(legacy), [campaign("RAIZ-001")]);
+});
+
+test("lo que se guarda se vuelve a leer igual", () => {
+  const list = [campaign("RAIZ-001"), campaign("RAIZ-002")];
+  assert.deepEqual(parseCampaignFile(serializeCampaignFile(list)), list);
+});
+
+test("un archivo con otra cosa se rechaza", () => {
+  assert.throws(() => parseCampaignFile(JSON.stringify({ hola: 1 })));
+});
+
+test("guardar una campaña existente la reemplaza sin cambiar el orden", () => {
+  const list = [campaign("RAIZ-001"), campaign("RAIZ-002")];
+  const updated = upsertCampaign(list, campaign("RAIZ-001", { title: "Nuevo nombre" }));
+  assert.deepEqual(updated.map((item) => item.id), ["RAIZ-001", "RAIZ-002"]);
+  assert.equal(updated[0].title, "Nuevo nombre");
+});
+
+test("guardar una campaña nueva la agrega al final", () => {
+  const updated = upsertCampaign([campaign("RAIZ-001")], campaign("RAIZ-002"));
+  assert.deepEqual(updated.map((item) => item.id), ["RAIZ-001", "RAIZ-002"]);
+});
+
+test("una campaña deja de estar en curso al vencer, al entregarse o al devolverse el aporte", () => {
+  assert.equal(isRunning(campaign("A"), now), true);
+  assert.equal(isRunning(campaign("A", { deadline: "2026-12-11T23:59:00-05:00" }), now), false);
+  assert.equal(isRunning(campaign("A", {}, ["match_locked", "match_released"]), now), false);
+  assert.equal(isRunning(campaign("A", {}, ["match_locked", "match_refunded"]), now), false);
+});
+
+test("el sitio muestra primero la campaña en curso con el aporte ya bloqueado", () => {
+  const locked = campaign("RAIZ-001", {}, ["match_locked"]);
+  const waiting = campaign("RAIZ-002", { startsAt: "2026-12-12T10:00:00-05:00" });
+  assert.equal(featuredCampaign([locked, waiting], now)?.id, "RAIZ-001");
+});
+
+test("entre campañas en curso iguales gana la más reciente", () => {
+  const older = campaign("RAIZ-001", {}, ["match_locked"]);
+  const newer = campaign("RAIZ-002", { startsAt: "2026-12-12T10:00:00-05:00" }, ["match_locked"]);
+  assert.equal(featuredCampaign([older, newer], now)?.id, "RAIZ-002");
+});
+
+test("si ninguna está en curso se muestra la más reciente, y sin campañas no hay ninguna", () => {
+  const done = campaign("RAIZ-001", {}, ["match_locked", "match_released"]);
+  const expired = campaign("RAIZ-002", {
+    startsAt: "2026-12-01T10:00:00-05:00",
+    deadline: "2026-12-05T23:59:00-05:00",
+  });
+  assert.equal(featuredCampaign([done, expired], now)?.id, "RAIZ-001");
+  assert.equal(featuredCampaign([], now), null);
+});
+
+test("el identificador nuevo sigue al mayor que exista", () => {
+  assert.equal(nextCampaignId([]), "RAIZ-001");
+  assert.equal(nextCampaignId([campaign("RAIZ-001"), campaign("RAIZ-007")]), "RAIZ-008");
+  assert.equal(nextCampaignId([campaign("OTRA"), campaign("RAIZ-001-PRUEBA")]), "RAIZ-001");
+});
