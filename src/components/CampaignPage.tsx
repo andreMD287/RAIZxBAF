@@ -34,12 +34,6 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:gap-14 sm:px-6 sm:py-12">
       <header className="flex flex-col gap-6 sm:gap-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-display text-lg font-semibold">{campaign.foundationName}</p>
-          <p className="rounded-full bg-palette-2 px-3 py-1 text-sm font-medium">
-            Red de pruebas de Stellar: no es dinero real
-          </p>
-        </div>
         <div className="flex flex-col gap-3">
           <h1 className="max-w-[18ch] font-display text-5xl leading-[0.95] font-semibold tracking-tight text-balance sm:text-7xl">
             {campaign.title}
@@ -145,13 +139,6 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
           )}
         </section>
       </div>
-
-      <footer className="border-t border-border pt-6 text-sm text-muted-foreground">
-        <p className="max-w-[70ch]">
-          Los montos de esta página se leen directamente de la red de Stellar. Cada comprobante
-          abre la transacción en un explorador público, donde cualquiera puede revisarla.
-        </p>
-      </footer>
     </main>
   );
 }
