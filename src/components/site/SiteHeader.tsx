@@ -8,13 +8,14 @@ import { Logo } from "./Logo";
 import { useSite } from "./SiteProvider";
 
 const SECTIONS = [
-  { href: "/", label: "Inicio" },
+  { href: "/", label: "Inicio", wideOnly: true },
   { href: "/campana", label: "Campaña" },
   { href: "/transparencia", label: "Transparencia" },
   { href: "/mis-donaciones", label: "Mis donaciones" },
 ];
 
-const NAV_LINK = `inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 font-medium transition-colors duration-150 hover:bg-muted ${FOCUS}`;
+/** Sin "display": cada enlace decide si se ve o no en pantallas pequeñas. */
+const NAV_LINK = `min-h-11 shrink-0 items-center rounded-full px-2.5 text-[0.9375rem] font-medium sm:px-3.5 sm:text-base transition-colors duration-150 hover:bg-muted ${FOCUS}`;
 
 /** Encabezado de las páginas públicas: quién es la fundación, a dónde ir y cómo donar. */
 export function SiteHeader() {
@@ -35,7 +36,7 @@ export function SiteHeader() {
 
         <nav
           aria-label="Secciones"
-          className="order-last -mx-1.5 flex w-full gap-0.5 overflow-x-auto md:order-none md:mx-0 md:w-auto"
+          className="order-last -mx-1.5 flex w-full gap-0.5 overflow-x-auto [scrollbar-width:none] md:order-none md:mx-0 md:w-auto"
         >
           {SECTIONS.map((section) => {
             const current = pathname === section.href;
@@ -44,7 +45,8 @@ export function SiteHeader() {
                 key={section.href}
                 href={section.href}
                 aria-current={current ? "page" : undefined}
-                className={`${NAV_LINK} ${current ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+                // En un teléfono el nombre de la fundación ya lleva al inicio.
+                className={`${NAV_LINK} ${section.wideOnly ? "hidden sm:inline-flex" : "inline-flex"} ${current ? "bg-muted text-foreground" : "text-muted-foreground"}`}
               >
                 {section.label}
               </Link>
@@ -52,7 +54,7 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <Link href="/fundacion" className={`${NAV_LINK} hidden text-muted-foreground sm:inline-flex`}>
+        <Link href="/fundacion" className={`${NAV_LINK} hidden text-muted-foreground lg:inline-flex`}>
           Soy la fundación
         </Link>
         {open && (
