@@ -4,22 +4,25 @@ Plataforma de donaciones para la Fundación Semillas de Amor (La Calera, Cundina
 
 Sitio publicado: https://rai-zx-baf.vercel.app
 
-Todo corre en la **red de pruebas de Stellar**: se usa USDC de prueba, no dinero real. El sitio no guarda ni escribe en la red datos de niños, familias ni donantes; de quien dona solo se ve la dirección pública de su billetera.
+El sitio está en **versión piloto**: corre en la red de pruebas de Stellar y usa USDC de prueba, no dinero real. El sitio no guarda ni escribe en la red datos de niños, familias ni donantes; de quien dona solo se ve la dirección pública de su billetera.
 
 ## Qué hace
 
 **Para quien dona**
 
-- Dona USDC con su billetera de Stellar (Freighter y las demás que ofrece Stellar Wallets Kit), sin crear cuenta.
+- Dona USDC con su billetera de Stellar (Freighter, xBull, LOBSTR o Albedo), sin crear cuenta. Antes de enviar ve su saldo y el equivalente aproximado en pesos, y al terminar recibe su comprobante.
+- Si nunca ha usado una billetera, la página **Cómo donar** lo lleva paso a paso.
+- Conoce a la fundación con sus datos reales (NIT, dirección, contacto y cifras), tomados de su [sitio oficial](https://semillasdeamor.com.co), y ve en pesos en qué se convierte su donación.
 - Elige para qué: una necesidad de la fundación (el arriendo, la comida de los animales), "donde más se necesite" o una campaña con contrapartida.
 - Ve en **Transparencia** todo lo que ha recibido la fundación y en **Mis donaciones** lo que ha dado, cada ingreso con su comprobante en un explorador público.
 
 **Para la fundación**
 
-- Entra al panel firmando con la billetera donde recibe las donaciones. No hay usuario ni contraseña.
+- Entra al panel confirmando con la billetera de la organización. No hay usuario ni contraseña, y la pantalla de entrada no revela cuál es esa billetera.
 - Ve un resumen con el saldo, lo recibido en el mes, los pendientes y los ingresos por día.
 - Publica y pausa las necesidades para las que pide donaciones.
-- Crea campañas con contrapartida y descarga sus ingresos para la contabilidad.
+- Crea campañas con contrapartida, con un paso de confirmación antes de cada acción que no se puede deshacer.
+- Filtra sus ingresos por mes y por destino, y los descarga para la contabilidad.
 
 ## Campañas con contrapartida
 
@@ -28,9 +31,11 @@ Alguien se compromete a donar un monto si la comunidad junta otro antes de una f
 1. La fundación crea la campaña en el panel: meta, aporte y plazo. El servidor abre un contrato de custodia de [Trustless Work](https://www.trustlesswork.com) en Stellar.
 2. Quien pone el aporte lo bloquea en ese contrato con su propia billetera, desde un enlace que le envía la fundación. La fundación nunca toca ese dinero.
 3. La comunidad dona directo a la cuenta de la fundación. Cada donación lleva en su memo el identificador de la campaña.
-4. Si la meta se cumple a tiempo, el contrato entrega el aporte a la fundación (menos 0,3 % de comisión del contrato). Si el plazo vence sin cumplirla, el aporte vuelve completo a quien lo puso.
+4. Si la meta se cumple a tiempo, el aporte se entrega a la fundación (menos 0,3 % de comisión de la custodia). Si el plazo vence sin cumplirla, el aporte vuelve completo a quien lo puso.
 
 La meta, el aporte y el plazo no se pueden cambiar después de crear la campaña: son la regla con la que la gente decide donar.
+
+La regla se aplica sola. Cada vez que alguien abre el sitio, y una vez al día aunque nadie lo abra (tarea programada en `vercel.json`), el servidor revisa las campañas: si una ya cumplió la meta entrega su aporte, y si venció lo devuelve. Nadie del equipo tiene que acordarse de hacerlo; el panel conserva un botón para pedirlo a mano si algo falla.
 
 ## Correrlo en tu computador
 
