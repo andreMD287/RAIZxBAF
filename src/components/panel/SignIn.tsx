@@ -111,7 +111,7 @@ export function SignIn({
         </p>
         <ol className="flex max-w-[46ch] flex-col gap-3">
           {[
-            "Abre tu billetera de Stellar (por ejemplo Freighter) en la red de pruebas.",
+            "Ten abierta tu billetera de Stellar en la red de pruebas. En la lista, Freighter aparece como «Freighter (Varial)».",
             "Elige la cuenta donde la fundación recibe las donaciones.",
             "Firma el mensaje de entrada. No mueve dinero ni cobra comisión.",
           ].map((text, index) => (

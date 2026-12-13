@@ -9,6 +9,25 @@ const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
 type Kit = typeof import("@creit.tech/stellar-wallets-kit/sdk").StellarWalletsKit;
 
+/** Identificador con el que el kit conoce a la extensión Freighter, que ahora se llama Varial. */
+const FREIGHTER_ID = "varial";
+export const FREIGHTER_LABEL = "Freighter (Varial)";
+
+/**
+ * La lista de billeteras tal como la ve la persona. El kit ya solo nombra a
+ * Freighter por su nombre nuevo, y quien la tiene instalada la busca por el
+ * de siempre: se muestran los dos y va de primera por ser la más usada.
+ */
+export function walletChoices<T extends { productId: string; productName: string }>(modules: T[]): T[] {
+  for (const wallet of modules) {
+    if (wallet.productId === FREIGHTER_ID) wallet.productName = FREIGHTER_LABEL;
+  }
+  return [
+    ...modules.filter((wallet) => wallet.productId === FREIGHTER_ID),
+    ...modules.filter((wallet) => wallet.productId !== FREIGHTER_ID),
+  ];
+}
+
 let kitReady: Promise<Kit> | null = null;
 
 function loadKit(): Promise<Kit> {
@@ -18,7 +37,7 @@ function loadKit(): Promise<Kit> {
       import("@creit.tech/stellar-wallets-kit/modules/utils"),
       import("@creit.tech/stellar-wallets-kit/types"),
     ]);
-    StellarWalletsKit.init({ modules: defaultModules(), network: Networks.TESTNET });
+    StellarWalletsKit.init({ modules: walletChoices(defaultModules()), network: Networks.TESTNET });
     return StellarWalletsKit;
   })();
   return kitReady;
