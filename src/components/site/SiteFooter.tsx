@@ -27,6 +27,9 @@ export function SiteFooter() {
           <Link href="/campana" className={FOOTER_LINK}>
             Campaña activa
           </Link>
+          <Link href="/como-donar" className={FOOTER_LINK}>
+            Cómo donar
+          </Link>
           <Link href="/transparencia" className={FOOTER_LINK}>
             Transparencia
           </Link>

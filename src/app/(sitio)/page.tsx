@@ -8,7 +8,7 @@ import { DonateButton } from "@/components/site/DonateButton";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
 import { NeedsBoard } from "@/components/site/NeedsBoard";
 import { Sprout } from "@/components/site/Sprout";
-import { BUTTON_OUTLINE_LG, H1, H2, PAGE } from "@/components/ui";
+import { BUTTON_OUTLINE_LG, H1, H2, LINK, PAGE } from "@/components/ui";
 import { foundation } from "@/content/foundation";
 
 /** Un color de la paleta por actividad, igual que los tramos del medidor. */
@@ -21,7 +21,7 @@ const ACTIVITY_COLORS = [
 ];
 
 const TAPE = [
-  { text: "Dona en un minuto", color: "text-palette-2" },
+  { text: "Dona sin registrarte", color: "text-palette-2" },
   { text: "Mira a dónde llega", color: "text-palette-1" },
   { text: "Comprueba cada donación", color: "text-palette-5" },
 ];
@@ -30,14 +30,14 @@ const DONATION_STEPS = [
   {
     title: "Conecta tu billetera",
     detail:
-      "Sirve Freighter o cualquier billetera de Stellar. No creas una cuenta ni dejas datos personales.",
+      "Donas desde una billetera de Stellar, como Freighter o LOBSTR. No creas una cuenta en este sitio ni dejas datos personales.",
     note: "Sin registro",
     color: "bg-palette-2",
   },
   {
     title: "Elige para qué y cuánto",
     detail:
-      "Donas en USDC, una moneda digital que vale un dólar. El dinero llega directo a la cuenta de la fundación, sin intermediarios.",
+      "Donas en USDC, un dólar digital. Tu donación llega en segundos a la cuenta de la fundación.",
     note: "Directo a la fundación",
     color: "bg-palette-5",
   },
@@ -202,6 +202,12 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <p className="text-lg">
+          ¿Nunca has usado una billetera?{" "}
+          <Link href="/como-donar" className={LINK}>
+            Mira el paso a paso
+          </Link>
+        </p>
       </section>
 
       {/* ── Para qué sirve ──────────────────────────────────── */}
