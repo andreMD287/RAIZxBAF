@@ -10,7 +10,7 @@ import { prepareLock } from "@/lib/match/lock";
 
 /**
  * Arma la transacción con la que el donante de la contrapartida bloquea su
- * aporte en el contrato de la campaña. Devuelve la transacción sin firmar y un
+ * aporte en la custodia de la campaña. Devuelve la transacción sin firmar y un
  * comprobante que hay que traer de vuelta al enviarla.
  */
 export async function POST(request: Request) {
@@ -27,6 +27,6 @@ export async function POST(request: Request) {
     );
     return Response.json(prepared);
   } catch (error) {
-    return storeReadOnlyResponse(error) ?? lockErrorResponse(error);
+    return storeReadOnlyResponse(error, "public") ?? lockErrorResponse(error);
   }
 }

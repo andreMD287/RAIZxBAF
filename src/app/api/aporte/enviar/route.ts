@@ -32,6 +32,7 @@ export async function POST(request: Request) {
       campaign: await loadCampaign(new Date(), locked.config.id),
     });
   } catch (error) {
-    return storeReadOnlyResponse(error) ?? lockErrorResponse(error);
+    // Un fallo inesperado aquí pudo llegar con el aporte ya enviado a la red.
+    return storeReadOnlyResponse(error, "public") ?? lockErrorResponse(error, { sent: true });
   }
 }

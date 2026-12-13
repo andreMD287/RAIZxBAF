@@ -7,13 +7,14 @@ import {
 } from "../campaign/config";
 import { stroopsToAmount, toStroops } from "../campaign/money";
 import type { CampaignConfig } from "../campaign/types";
+import { PUBLIC_MESSAGES } from "../http/public-error";
 import { explorerTxUrl, HORIZON_URL, NETWORK_PASSPHRASE, USDC_ISSUER } from "../stellar/network";
 import { createTrustlessClient, TrustlessWorkError } from "../trustless/client";
 import { createLockTicket, readLockTicket } from "./ticket";
 
 /**
  * El donante de la contrapartida bloquea su aporte desde el sitio, con su
- * propia wallet. El servidor arma la transacción, la wallet la firma y el
+ * propia billetera. El servidor arma la transacción, la billetera la firma y el
  * servidor la envía; el aporte solo se da por bloqueado cuando la red confirma
  * la transacción. Quien lo bloquea primero queda como donante de la campaña.
  */
@@ -46,7 +47,7 @@ export interface LockSecrets {
 }
 
 export interface PreparedLock {
-  /** Transacción sin firmar para la wallet del donante. */
+  /** Transacción sin firmar para la billetera del donante. */
   xdr: string;
   /** Comprobante que hay que devolver junto con la transacción firmada. */
   ticket: string;
@@ -81,7 +82,9 @@ async function campaignToLock(id: string, now: Date): Promise<CampaignConfig> {
     throw new LockError("expired", "El plazo de esta campaña ya venció, así que no se puede bloquear su aporte.");
   }
   if (!config.escrowContractId) {
-    throw new LockError("cannot_prepare", "Esta campaña todavía no tiene el contrato que retiene el aporte.");
+    // No lo arregla quien dona: es algo que le falta a la campaña en el sitio.
+    console.error(`[aporte] La campaña ${config.id} no tiene el contrato que retiene el aporte.`);
+    throw new LockError("cannot_prepare", PUBLIC_MESSAGES.unavailable);
   }
   return config;
 }
@@ -90,16 +93,16 @@ interface HorizonAccount {
   balances: { asset_code?: string; asset_issuer?: string; balance: string }[];
 }
 
-/** Antes de armar la transacción se revisa que la wallet pueda pagar el aporte. */
+/** Antes de armar la transacción se revisa que la billetera pueda pagar el aporte. */
 async function checkDonorCanPay(donor: string, matchAmount: string): Promise<void> {
   const response = await fetch(`${HORIZON_URL}/accounts/${donor}`, { cache: "no-store" });
   if (response.status === 404) {
     throw new LockError(
       "cannot_prepare",
-      "Esa billetera todavía no existe en la red de pruebas de Stellar. Revisa que tu billetera esté en Testnet y tenga fondos.",
+      "Esta billetera todavía no está lista para poner el aporte. En «Cómo donar» está el paso a paso.",
     );
   }
-  if (!response.ok) throw new Error(`Horizon respondió ${response.status} al leer la wallet`);
+  if (!response.ok) throw new Error(`Horizon respondió ${response.status} al leer la billetera`);
   const account = (await response.json()) as HorizonAccount;
   const usdc = account.balances.find(
     (balance) => balance.asset_code === "USDC" && balance.asset_issuer === USDC_ISSUER,
@@ -107,19 +110,19 @@ async function checkDonorCanPay(donor: string, matchAmount: string): Promise<voi
   if (!usdc) {
     throw new LockError(
       "cannot_prepare",
-      "Tu billetera todavía no tiene activado USDC. Agrega USDC de la red de pruebas en tu billetera y vuelve a intentar.",
+      "Tu billetera todavía no tiene USDC activado. En «Cómo donar» está cómo activarlo.",
     );
   }
   const needed = toStroops(matchAmount);
   if (toStroops(usdc.balance) < needed) {
     throw new LockError(
       "cannot_prepare",
-      `Tu billetera tiene ${Number(usdc.balance)} USDC y el aporte es de ${Number(stroopsToAmount(needed))} USDC. Agrega USDC de la red de pruebas y vuelve a intentar.`,
+      `Tu billetera tiene ${Number(usdc.balance)} USDC y el aporte es de ${Number(stroopsToAmount(needed))} USDC. Agrega saldo y vuelve a intentar.`,
     );
   }
 }
 
-/** Arma la transacción con la que la wallet del donante bloquea el aporte. */
+/** Arma la transacción con la que la billetera del donante bloquea el aporte. */
 export async function prepareLock(
   id: string,
   donor: string,
@@ -154,7 +157,7 @@ export async function prepareLock(
   if (!unsigned) {
     throw new LockError(
       "cannot_prepare",
-      "No se pudo preparar el bloqueo del aporte. Revisa que tu billetera esté en la red de pruebas, tenga USDC activado y saldo suficiente, y vuelve a intentar.",
+      "No pudimos preparar el bloqueo del aporte. Revisa que tu billetera tenga USDC activado y saldo suficiente; en «Cómo donar» está el paso a paso.",
     );
   }
 
@@ -169,20 +172,26 @@ export async function prepareLock(
 const CONFIRM_ATTEMPTS = 8;
 const CONFIRM_WAIT_MS = 1500;
 
+/**
+ * Lo que dice la red de la transacción: que salió bien, que la rechazó, o
+ * nada todavía. "Sin respuesta" no es un no: puede quedar registrada después.
+ */
+type NetworkAnswer = "confirmed" | "rejected" | "unknown";
+
 /** Pregunta a la red si la transacción quedó registrada y salió bien. */
-async function confirmedOnNetwork(txHash: string): Promise<boolean> {
+async function askNetwork(txHash: string): Promise<NetworkAnswer> {
   for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt++) {
     const response = await fetch(`${HORIZON_URL}/transactions/${txHash}`, { cache: "no-store" });
     if (response.ok) {
       const body = (await response.json()) as { successful?: boolean };
-      return body.successful === true;
+      return body.successful === true ? "confirmed" : "rejected";
     }
     if (response.status !== 404) {
       throw new Error(`Horizon respondió ${response.status} al confirmar el aporte`);
     }
     await new Promise((resolve) => setTimeout(resolve, CONFIRM_WAIT_MS));
   }
-  return false;
+  return "unknown";
 }
 
 /**
@@ -237,10 +246,19 @@ export async function submitLock(
       console.error(error);
     }
 
-    if (!(await confirmedOnNetwork(txHash))) {
+    const answer = await askNetwork(txHash);
+    if (answer === "rejected") {
       throw new LockError(
         "not_confirmed",
-        "La red no confirmó el bloqueo del aporte, así que no se movió nada. Revisa que tu billetera tenga el USDC del aporte y vuelve a intentar.",
+        "La red no aceptó el bloqueo del aporte, así que el monto no salió de tu billetera. Revisa que tenga el USDC del aporte y vuelve a intentar.",
+      );
+    }
+    if (answer === "unknown") {
+      // Pudo tardar y entrar después: no se afirma que no se movió nada, porque un segundo intento pondría el aporte dos veces.
+      console.error(`[aporte] Sin confirmación de la red para la campaña ${config.id}, transacción ${txHash}.`);
+      throw new LockError(
+        "not_confirmed",
+        "No pudimos confirmar el bloqueo del aporte. Antes de volver a intentar, revisa en tu billetera si el monto ya salió.",
       );
     }
 
