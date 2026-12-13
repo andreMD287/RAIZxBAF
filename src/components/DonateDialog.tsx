@@ -258,8 +258,7 @@ export function DonateDialog(props: DonateDialogProps) {
           </div>
 
           <p className="text-sm text-muted-foreground">
-            Este sitio corre en la red de pruebas de Stellar: se usa dinero de prueba, no dinero
-            real.
+            Versión piloto: esta donación usa USDC de prueba, no dinero real.
           </p>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">

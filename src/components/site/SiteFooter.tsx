@@ -22,9 +22,6 @@ export function SiteFooter() {
             {foundation.place}. Los montos de este sitio se leen de la red de Stellar y cada
             comprobante abre la transacción en un explorador público.
           </p>
-          <p className="w-fit rounded-full border-2 border-palette-2 px-3 py-1 text-sm font-semibold text-palette-2">
-            Red de pruebas de Stellar: no es dinero real
-          </p>
         </div>
         <nav aria-label="Enlaces del pie" className="flex flex-col items-start">
           <Link href="/campana" className={FOOTER_LINK}>

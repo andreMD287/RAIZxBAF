@@ -210,7 +210,7 @@ export function LockMatch() {
             </p>
           )}
           <p className="text-sm">
-            Este sitio corre en la red de pruebas de Stellar: se usa dinero de prueba, no dinero real.
+            Versión piloto: el aporte se bloquea con USDC de prueba, no con dinero real.
           </p>
         </div>
       )}
