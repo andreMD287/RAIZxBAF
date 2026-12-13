@@ -87,6 +87,27 @@ test("las credenciales de la base se leen con cualquiera de los dos juegos de no
   assert.equal(redisCredentials({}), null);
 });
 
+test("las credenciales de la base se aceptan con el prefijo que se haya elegido al conectarla", () => {
+  assert.deepEqual(
+    redisCredentials({
+      STORAGE_KV_REST_API_URL: "https://c.example",
+      STORAGE_KV_REST_API_TOKEN: "t3",
+      STORAGE_KV_REST_API_READ_ONLY_TOKEN: "solo-lectura",
+    }),
+    { url: "https://c.example", token: "t3" },
+  );
+  // La dirección de una base y la llave de otra no se mezclan.
+  assert.equal(
+    redisCredentials({ UNA_KV_REST_API_URL: "https://d.example", OTRA_KV_REST_API_TOKEN: "t4" }),
+    null,
+  );
+  // La llave de solo lectura no sirve para guardar.
+  assert.equal(
+    redisCredentials({ KV_REST_API_URL: "https://e.example", KV_REST_API_READ_ONLY_TOKEN: "t5" }),
+    null,
+  );
+});
+
 test("con la base vacía se leen los datos de arranque y no cuenta como guardado", async () => {
   const redis = fakeRedis();
   const store = openStore(createRedisStorage(credentials, redis.fetchImpl), seed);

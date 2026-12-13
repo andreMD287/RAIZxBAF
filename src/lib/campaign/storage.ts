@@ -39,11 +39,28 @@ export interface RedisCredentials {
 
 type Env = Record<string, string | undefined>;
 
-/** Dirección y llave de la base, con los dos juegos de nombres que usa Upstash. */
+/** Los dos juegos de nombres que usa Upstash para la dirección y la llave de la base. */
+const REDIS_NAMES = [
+  { url: "KV_REST_API_URL", token: "KV_REST_API_TOKEN" },
+  { url: "UPSTASH_REDIS_REST_URL", token: "UPSTASH_REDIS_REST_TOKEN" },
+];
+
+/**
+ * Dirección y llave de la base. Al conectar la base a un proyecto se puede
+ * elegir un prefijo para sus variables (por ejemplo STORAGE_KV_REST_API_URL):
+ * se aceptan con cualquier prefijo, siempre que dirección y llave compartan el mismo.
+ */
 export function redisCredentials(env: Env): RedisCredentials | null {
-  const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
-  const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url: url.replace(/\/+$/, ""), token } : null;
+  for (const names of REDIS_NAMES) {
+    for (const key of Object.keys(env)) {
+      if (!key.endsWith(names.url)) continue;
+      const prefix = key.slice(0, key.length - names.url.length);
+      const url = env[key];
+      const token = env[`${prefix}${names.token}`];
+      if (url && token) return { url: url.replace(/\/+$/, ""), token };
+    }
+  }
+  return null;
 }
 
 /** Lo mínimo que necesita un origen: leer y escribir el texto completo. */
