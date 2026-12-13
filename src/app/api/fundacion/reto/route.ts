@@ -1,6 +1,7 @@
 import { buildSignInChallenge, SignInError } from "@/lib/auth/challenge";
 import { ServerKeyMissingError, serverKeypair } from "@/lib/auth/server";
 import { readCampaignConfig } from "@/lib/campaign/config";
+import { PUBLIC_MESSAGES, publicError } from "@/lib/http/public-error";
 import { NETWORK_PASSPHRASE } from "@/lib/stellar/network";
 
 /**
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as { address?: unknown } | null;
     const address = typeof body?.address === "string" ? body.address.trim() : "";
     if (!address) {
-      return Response.json({ error: "Falta la dirección de la billetera." }, { status: 400 });
+      return Response.json({ error: PUBLIC_MESSAGES.incomplete }, { status: 400 });
     }
 
     const { foundationAddress } = await readCampaignConfig();
@@ -44,7 +45,11 @@ export async function POST(request: Request) {
         { status: 503 },
       );
     }
-    console.error(error);
-    return Response.json({ error: "No pudimos preparar el inicio de sesión." }, { status: 500 });
+    const message = publicError(
+      error,
+      "api/fundacion/reto",
+      "No pudimos preparar el inicio de sesión. Vuelve a intentar en un momento.",
+    );
+    return Response.json({ error: message }, { status: 500 });
   }
 }

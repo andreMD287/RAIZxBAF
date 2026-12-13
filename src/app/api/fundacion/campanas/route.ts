@@ -8,6 +8,7 @@ import {
 } from "@/lib/campaign/launch";
 import { loadCampaign } from "@/lib/campaign/load";
 import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
+import { PUBLIC_MESSAGES, publicError } from "@/lib/http/public-error";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
 
 /**
@@ -29,10 +30,12 @@ export async function POST(request: Request) {
     assertStoreWritable();
     const keys = verifierKeysFromEnv();
     if (!keys) {
-      return Response.json(
-        { error: "Al servidor le faltan las llaves para crear el contrato de la campaña." },
-        { status: 503 },
+      const error = publicError(
+        "Faltan las llaves para crear el contrato de la campaña: TRUSTLESS_API_KEY, VERIFIER_SECRET o RESOLVER_SECRET.",
+        "api/fundacion/campanas",
+        PUBLIC_MESSAGES.unavailablePanel,
       );
+      return Response.json({ error }, { status: 503 });
     }
 
     let created;
@@ -43,18 +46,18 @@ export async function POST(request: Request) {
         return Response.json({ error: error.message }, { status: 409 });
       }
       if (error instanceof FoundationUnknownError) {
+        // El mensaje es para quien llena el formulario; cómo se arregla va al registro.
+        console.error("[api/fundacion/campanas]", error.detail);
         return Response.json({ error: error.message }, { status: 503 });
       }
       const readOnly = storeReadOnlyResponse(error);
       if (readOnly) return readOnly;
-      console.error(error);
-      return Response.json(
-        {
-          error:
-            "No se pudo crear el contrato que retiene el aporte, así que la campaña no se guardó. Vuelve a intentar en un momento.",
-        },
-        { status: 502 },
+      const message = publicError(
+        error,
+        "api/fundacion/campanas",
+        "No pudimos crear la campaña, así que no se guardó. Vuelve a intentar en un momento.",
       );
+      return Response.json({ error: message }, { status: 502 });
     }
 
     return Response.json(
@@ -64,7 +67,13 @@ export async function POST(request: Request) {
   } catch (error) {
     const readOnly = storeReadOnlyResponse(error);
     if (readOnly) return readOnly;
-    console.error(error);
-    return Response.json({ error: "No se pudo crear la campaña." }, { status: 500 });
+    // Aquí también se llega con la campaña ya creada, si falla al leerla de vuelta:
+    // repetir sin mirar la lista la crearía dos veces.
+    const message = publicError(
+      error,
+      "api/fundacion/campanas",
+      "No pudimos confirmar si la campaña quedó creada. Recarga la página y revisa la lista antes de volver a intentar.",
+    );
+    return Response.json({ error: message }, { status: 500 });
   }
 }

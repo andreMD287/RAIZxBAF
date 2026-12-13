@@ -1,6 +1,7 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { assertStoreWritable, CampaignNotFoundError } from "@/lib/campaign/config";
 import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
+import { PUBLIC_MESSAGES, publicError } from "@/lib/http/public-error";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
 import type { VerifyResult } from "@/lib/panel/types";
 import { runVerifier } from "@/lib/verifier/run";
@@ -18,10 +19,12 @@ export async function POST(request: Request) {
     assertStoreWritable();
     const keys = verifierKeysFromEnv();
     if (!keys) {
-      return Response.json(
-        { error: "Al servidor le faltan las llaves para mover el aporte." },
-        { status: 503 },
+      const error = publicError(
+        "Faltan las llaves para mover el aporte: TRUSTLESS_API_KEY, VERIFIER_SECRET o RESOLVER_SECRET.",
+        "api/fundacion/verificar",
+        PUBLIC_MESSAGES.unavailablePanel,
       );
+      return Response.json({ error }, { status: 503 });
     }
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const id = typeof body?.id === "string" && body.id.trim() ? body.id.trim().toUpperCase() : undefined;
@@ -38,8 +41,12 @@ export async function POST(request: Request) {
     }
     const readOnly = storeReadOnlyResponse(error);
     if (readOnly) return readOnly;
-    console.error(error);
-    const message = error instanceof Error ? error.message : "Error desconocido";
-    return Response.json({ error: `No se pudo verificar la meta: ${message}` }, { status: 502 });
+    // El fallo pudo llegar con el aporte ya en camino: no se invita a repetir sin mirar antes cómo quedó.
+    const message = publicError(
+      error,
+      "api/fundacion/verificar",
+      "No pudimos terminar de verificar la meta. Recarga la página y revisa cómo quedó la campaña antes de volver a intentar.",
+    );
+    return Response.json({ error: message }, { status: 502 });
   }
 }
