@@ -2,6 +2,7 @@ import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { CampaignNotFoundError, readCampaignConfig, updateCampaign } from "@/lib/campaign/config";
 import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
 import { parseCampaignTexts, withCampaignTexts } from "@/lib/campaign/edit";
+import { PUBLIC_MESSAGES, publicError } from "@/lib/http/public-error";
 
 /**
  * La fundación cambia los textos de una campaña: la del "id" que llega o, sin
@@ -29,7 +30,9 @@ export async function PATCH(request: Request) {
     }
     const readOnly = storeReadOnlyResponse(error);
     if (readOnly) return readOnly;
-    console.error(error);
-    return Response.json({ error: "No se pudieron guardar los cambios." }, { status: 500 });
+    return Response.json(
+      { error: publicError(error, "api/fundacion/campana", PUBLIC_MESSAGES.save) },
+      { status: 500 },
+    );
   }
 }

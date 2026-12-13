@@ -1,4 +1,5 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
+import { publicError } from "@/lib/http/public-error";
 import { incomeCsv } from "@/lib/income/csv";
 import { loadIncome } from "@/lib/income/load";
 
@@ -16,7 +17,15 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error desconocido";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json(
+      {
+        error: publicError(
+          error,
+          "api/fundacion/ingresos",
+          "No pudimos preparar el archivo. Vuelve a intentar en un momento.",
+        ),
+      },
+      { status: 500 },
+    );
   }
 }

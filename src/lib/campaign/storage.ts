@@ -17,9 +17,7 @@ export const STORE_KEY = "raiz:almacen";
 /** El sitio está publicado sin base de datos: se puede leer, no guardar. */
 export class StoreReadOnlyError extends Error {
   constructor() {
-    super(
-      "Todavía falta conectar la base de datos del sitio, así que por ahora no se pueden guardar cambios.",
-    );
+    super("Por ahora no se pueden guardar cambios en este sitio. Escríbele a quien lo administra.");
     this.name = "StoreReadOnlyError";
   }
 }

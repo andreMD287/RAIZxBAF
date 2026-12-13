@@ -15,10 +15,17 @@ export class CampaignBeingCreatedError extends Error {
   }
 }
 
-/** No hay de dónde tomar la cuenta de la fundación. */
+/**
+ * No hay de dónde tomar la cuenta de la fundación. El mensaje es para quien
+ * llena el formulario; `detail` es para el registro del servidor y dice cómo
+ * se arregla.
+ */
 export class FoundationUnknownError extends Error {
+  readonly detail =
+    'No hay ninguna campaña guardada de la cual tomar la cuenta de la fundación. Se crea con "pnpm testnet:setup".';
+
   constructor() {
-    super('Todavía no se sabe cuál es la cuenta de la fundación. Corre "pnpm testnet:setup".');
+    super("Todavía no se pueden crear campañas en este sitio. Escríbele a quien lo administra.");
     this.name = "FoundationUnknownError";
   }
 }

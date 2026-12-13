@@ -2,6 +2,7 @@ import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { campaignsFromPayments } from "@/lib/campaign/load";
 import { decideAction, escrowStateFromEvents } from "@/lib/campaign/status";
 import { featuredCampaign } from "@/lib/campaign/store";
+import { publicError } from "@/lib/http/public-error";
 import { incomeViewOf, loadLedger } from "@/lib/income/load";
 import { buildNeedViews } from "@/lib/needs/build";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
@@ -35,7 +36,6 @@ export async function GET() {
     };
     return Response.json(view);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error desconocido";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: publicError(error, "api/fundacion/panel") }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { addNeed, NeedNotFoundError, readNeeds, updateNeed } from "@/lib/campaign/config";
 import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
+import { PUBLIC_MESSAGES, publicError } from "@/lib/http/public-error";
 import { newNeed, parseNeedChange, parseNeedInput, type NeedErrors } from "@/lib/needs/rules";
 
 const invalid = (fields: NeedErrors) =>
@@ -9,8 +10,10 @@ const invalid = (fields: NeedErrors) =>
 const failed = (error: unknown) => {
   const readOnly = storeReadOnlyResponse(error);
   if (readOnly) return readOnly;
-  console.error(error);
-  return Response.json({ error: "No se pudieron guardar los cambios." }, { status: 500 });
+  return Response.json(
+    { error: publicError(error, "api/fundacion/necesidades", PUBLIC_MESSAGES.save) },
+    { status: 500 },
+  );
 };
 
 /**

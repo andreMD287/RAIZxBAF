@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { publicError } from "@/lib/http/public-error";
 import { loadNeeds } from "@/lib/needs/load";
 
 /**
@@ -10,7 +11,6 @@ export async function GET() {
   try {
     return Response.json(await loadNeeds());
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error desconocido";
-    return Response.json({ error: message }, { status: 500 });
+    return Response.json({ error: publicError(error, "api/necesidades") }, { status: 500 });
   }
 }
