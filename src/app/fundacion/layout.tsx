@@ -5,11 +5,10 @@ import { Suspense } from "react";
 import { PANEL_HEADER_LINK, PANEL_PAGE, PanelHeader } from "@/components/panel/PanelHeader";
 import { PanelShell } from "@/components/panel/PanelShell";
 import { SignIn } from "@/components/panel/SignIn";
-import { foundation } from "@/content/foundation";
 import { foundationSession, serverKeyConfigured } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
-  title: `Panel de ${foundation.name}`,
+  title: "Panel de la fundación",
   description: "Donaciones recibidas, necesidades y campañas de la fundación.",
   robots: { index: false },
 };

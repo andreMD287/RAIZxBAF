@@ -22,13 +22,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Dirección pública del sitio, para que los enlaces compartidos lleven su imagen. */
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
+const DESCRIPTION =
+  "Dona a la fundación para lo que más necesita, sigue cada donación en la red de Stellar y revisa sus cuentas cuando quieras.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${foundation.name}: dona y mira a dónde llega`,
     template: `%s | ${foundation.shortName}`,
   },
-  description:
-    "Dona a la fundación para lo que más necesita, sigue cada donación en la red de Stellar y revisa sus cuentas cuando quieras.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "es_CO",
+    siteName: foundation.name,
+    title: `${foundation.name}: dona y mira a dónde llega`,
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

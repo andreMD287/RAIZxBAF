@@ -25,7 +25,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Enlaces del pie" className="flex flex-col items-start">
           <Link href="/campana" className={FOOTER_LINK}>
-            Campaña activa
+            Campañas
           </Link>
           <Link href="/como-donar" className={FOOTER_LINK}>
             Cómo donar
@@ -41,7 +41,9 @@ export function SiteFooter() {
 
       {/* La entrada del equipo va aparte y en pequeño: quien dona no la necesita. */}
       <div className={`${PAGE} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-on-ink/15 py-3 text-sm text-on-ink-muted`}>
-        <p>Hecho para {foundation.name}.</p>
+        <p>
+          {foundation.name} · {foundation.place} · Entidad sin ánimo de lucro
+        </p>
         <Link
           href="/fundacion"
           className={`inline-flex min-h-11 items-center rounded-sm underline decoration-on-ink/30 underline-offset-4 transition-colors duration-150 hover:text-on-ink ${FOCUS} focus-visible:outline-palette-2`}

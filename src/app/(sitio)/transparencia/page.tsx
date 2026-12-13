@@ -3,10 +3,9 @@ import { Transparency } from "@/components/income/Transparency";
 import { Sticker } from "@/components/motion/Sticker";
 import { PageIntro } from "@/components/site/PageIntro";
 import { PAGE } from "@/components/ui";
-import { foundation } from "@/content/foundation";
 
 export const metadata: Metadata = {
-  title: `Transparencia de ${foundation.name}`,
+  title: "Transparencia",
   description: "Todas las donaciones que ha recibido la fundación, con su comprobante público.",
 };
 

@@ -10,7 +10,7 @@ import { useSite } from "./SiteProvider";
 
 const SECTIONS = [
   { href: "/", label: "Inicio", wideOnly: true },
-  { href: "/campana", label: "Campaña" },
+  { href: "/campana", label: "Campañas" },
   { href: "/transparencia", label: "Transparencia" },
   { href: "/mis-donaciones", label: "Mis donaciones" },
 ];
