@@ -211,6 +211,16 @@ export default function HowToDonatePage() {
           Ver lo que ha recibido la fundación
         </Link>
       </section>
+
+      <p className="max-w-[58ch] text-lg">
+        ¿Te quedaste en algún paso o prefieres donar de otra forma? Escríbele a la fundación por
+        WhatsApp al{" "}
+        <a href={foundation.whatsapp} target="_blank" rel="noopener noreferrer" className={LINK}>
+          {foundation.phone}
+          <span className="sr-only">(abre WhatsApp en otra pestaña)</span>
+        </a>
+        .
+      </p>
     </main>
   );
 }
