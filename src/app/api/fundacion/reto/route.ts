@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       return Response.json(
         {
           error:
-            "Esta billetera no es la de la fundación. Cambia de billetera y vuelve a intentar.",
+            "Esta billetera no tiene acceso al panel. Cambia de cuenta en tu billetera y vuelve a intentar.",
           code: "not_foundation",
         },
         { status: 403 },
@@ -34,10 +34,11 @@ export async function POST(request: Request) {
       return Response.json({ error: error.message }, { status: 400 });
     }
     if (error instanceof ServerKeyMissingError) {
+      console.error("No se puede abrir el panel: falta VERIFIER_SECRET en el servidor.");
       return Response.json(
         {
           error:
-            "El sitio todavía no está listo para abrir el panel: faltan las llaves del servidor. Avísale a quien lo administra.",
+            "El panel no está disponible en este momento. Vuelve a intentarlo más tarde.",
           code: "not_configured",
         },
         { status: 503 },

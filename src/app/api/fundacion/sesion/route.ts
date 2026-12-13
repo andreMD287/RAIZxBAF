@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const { foundationAddress } = await readCampaignConfig();
     if (address !== foundationAddress) {
       return Response.json(
-        { error: "Esta billetera no es la de la fundación.", code: "not_foundation" },
+        { error: "Esta billetera no tiene acceso al panel.", code: "not_foundation" },
         { status: 403 },
       );
     }
