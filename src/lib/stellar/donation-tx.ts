@@ -22,18 +22,22 @@ export type DonationErrorCode =
   | "insufficient_balance"
   | "invalid_transaction";
 
-/** Error con un mensaje que se le puede mostrar tal cual al donante. */
+/**
+ * Error con un mensaje que se le puede mostrar tal cual al donante. `detail`
+ * es la razón exacta, para el registro del servidor: no se muestra.
+ */
 export class DonationError extends Error {
   constructor(
     readonly code: DonationErrorCode,
     message: string,
+    readonly detail?: string,
   ) {
     super(message);
     this.name = "DonationError";
   }
 }
 
-/** Tiempo que tiene el donante para revisar y firmar en su wallet. */
+/** Tiempo que tiene el donante para revisar y firmar en su billetera. */
 const SIGNING_WINDOW_SECONDS = 300;
 
 function parseAmount(amount: string): bigint {
@@ -71,25 +75,25 @@ export function campaignTarget(config: CampaignConfig): DonationTarget {
 
 function assertDonorAllowed(donor: string, target: DonationTarget): void {
   if (!StrKey.isValidEd25519PublicKey(donor)) {
-    throw new DonationError("invalid_address", "La dirección de la wallet no es válida.");
+    throw new DonationError("invalid_address", "La dirección de la billetera no es válida.");
   }
   if (donor === target.foundationAddress) {
     throw new DonationError(
       "donor_not_allowed",
-      "Esta es la wallet de la fundación: no puede donarse a sí misma.",
+      "Esta es la billetera de la fundación: no puede donarse a sí misma.",
     );
   }
   if (target.excludedDonors.includes(donor)) {
     throw new DonationError(
       "donor_not_allowed",
-      "Esta wallet es del donante de la contrapartida y no cuenta para la meta.",
+      "Esta billetera es la de quien pone el aporte de contrapartida, así que su donación no cuenta para la meta.",
     );
   }
 }
 
 /**
  * Arma la donación sin firmar: un pago de USDC a la fundación con el memo
- * de su destino. La wallet del donante solo tiene que revisarla y firmarla.
+ * de su destino. La billetera del donante solo tiene que revisarla y firmarla.
  */
 export async function buildDonationTx(
   donor: string,
@@ -108,7 +112,7 @@ export async function buildDonationTx(
     if ((error as { response?: { status?: number } }).response?.status === 404) {
       throw new DonationError(
         "account_not_found",
-        "Esta wallet todavía no existe en la red de pruebas. Actívala con fondos de prueba primero.",
+        "Esta billetera todavía no está lista para donar. En «Cómo donar» está el paso a paso.",
       );
     }
     throw error;
@@ -120,13 +124,13 @@ export async function buildDonationTx(
   if (!usdc) {
     throw new DonationError(
       "no_trustline",
-      "Tu wallet aún no puede recibir ni enviar USDC. Agrega USDC en tu wallet y vuelve a intentar.",
+      "Tu billetera todavía no tiene USDC activado. En «Cómo donar» está cómo activarlo.",
     );
   }
   if (toStroops(usdc.balance) < stroops) {
     throw new DonationError(
       "insufficient_balance",
-      `Tu wallet tiene ${Number(usdc.balance)} USDC, menos de lo que quieres donar.`,
+      `Tu billetera tiene ${Number(usdc.balance)} USDC y la donación es de ${Number(stroopsToAmount(stroops))} USDC. Baja el monto o agrega saldo y vuelve a intentar.`,
     );
   }
 
@@ -175,15 +179,20 @@ export function donationMemoOf(signedXdr: string): string | null {
 }
 
 /**
- * Antes de enviar a la red lo que firmó la wallet, se comprueba que sea
+ * Antes de enviar a la red lo que firmó la billetera, se comprueba que sea
  * exactamente una donación a ese destino: el servidor no reenvía nada más.
  */
 export function validateSignedDonation(
   signedXdr: string,
   target: DonationTarget,
 ): ValidatedDonation {
+  // La razón exacta solo le sirve a quien mantiene el sitio: va al registro.
   const invalid = (reason: string) =>
-    new DonationError("invalid_transaction", `La transacción no es una donación válida: ${reason}.`);
+    new DonationError(
+      "invalid_transaction",
+      "Lo que firmó tu billetera no es la donación que preparó el sitio. Recarga la página y vuelve a intentar.",
+      `La transacción firmada no es una donación válida: ${reason}.`,
+    );
 
   let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
   try {

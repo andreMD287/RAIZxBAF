@@ -5,7 +5,7 @@ import { NETWORK_PASSPHRASE } from "@/lib/stellar/network";
 
 /**
  * Paso 1 de donar: devuelve la transacción sin firmar para que el donante
- * la revise y la firme en su propia wallet. Aquí nunca se toca una llave.
+ * la revise y la firme en su propia billetera. Aquí nunca se toca una llave.
  *
  * "destination" dice para qué es: el identificador de una campaña, el de una
  * necesidad o "GENERAL". Sin él, la donación va a la campaña destacada.
