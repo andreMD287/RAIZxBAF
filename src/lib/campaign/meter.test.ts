@@ -11,21 +11,20 @@ const donation = (amount: number, at: string): Donation => ({
   txUrl: `https://stellar.expert/explorer/testnet/tx/${at}`,
 });
 
-test("una campaña abierta sin contrato tiene el aporte por bloquear", () => {
-  assert.equal(matchStateOf({ status: "open", escrowUrl: "" }), "pending");
+test("una campaña abierta cuyo donante no ha puesto el aporte lo tiene por bloquear", () => {
+  assert.equal(matchStateOf({ status: "open", matchLocked: false }), "pending");
 });
 
-test("una campaña abierta con contrato tiene el aporte bloqueado", () => {
-  const escrowUrl = "https://stellar.expert/explorer/testnet/contract/CABC";
-  assert.equal(matchStateOf({ status: "open", escrowUrl }), "locked");
+test("una campaña abierta con el aporte puesto lo tiene bloqueado", () => {
+  assert.equal(matchStateOf({ status: "open", matchLocked: true }), "locked");
 });
 
 test("cada estado de cierre de la campaña tiene su estado del aporte", () => {
-  const escrowUrl = "https://stellar.expert/explorer/testnet/contract/CABC";
-  assert.equal(matchStateOf({ status: "goal_met", escrowUrl }), "releasing");
-  assert.equal(matchStateOf({ status: "released", escrowUrl }), "released");
-  assert.equal(matchStateOf({ status: "expired", escrowUrl }), "expired");
-  assert.equal(matchStateOf({ status: "refunded", escrowUrl }), "refunded");
+  const matchLocked = true;
+  assert.equal(matchStateOf({ status: "goal_met", matchLocked }), "releasing");
+  assert.equal(matchStateOf({ status: "released", matchLocked }), "released");
+  assert.equal(matchStateOf({ status: "expired", matchLocked }), "expired");
+  assert.equal(matchStateOf({ status: "refunded", matchLocked }), "refunded");
 });
 
 test("sin donaciones no hay tramos", () => {

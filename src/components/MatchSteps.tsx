@@ -5,7 +5,7 @@ import { CheckIcon, ExternalIcon } from "./icons";
 
 /**
  * El recorrido del aporte de contrapartida, paso a paso. Cada paso cumplido
- * enlaza a su comprobante en la red, así que la explicación de cómo funciona
+ * enlaza a su comprobante público, así que la explicación de cómo funciona
  * y la prueba de que pasó son la misma lista.
  */
 
@@ -31,7 +31,7 @@ function stepsOf(campaign: Campaign): Step[] {
   const released = eventOf("match_released");
   const refunded = eventOf("match_refunded");
 
-  const isLocked = Boolean(locked) || Boolean(campaign.escrowUrl);
+  const isLocked = Boolean(locked) || campaign.matchLocked;
   const goalMet = raisedAmount >= goalAmount || Boolean(verified);
   const closedWithoutGoal = status === "expired" || status === "refunded";
 
@@ -40,7 +40,8 @@ function stepsOf(campaign: Campaign): Step[] {
       title: "Se bloquea el aporte",
       detail: (
         <>
-          {matchDonorName} deja {money(matchAmount)} {asset} retenidos en un contrato de Stellar.
+          {matchDonorName} deja {money(matchAmount)} {asset} en custodia: nadie los puede mover
+          hasta que se cumpla la meta o venza el plazo.
         </>
       ),
       state: isLocked ? "done" : "current",
@@ -62,14 +63,19 @@ function stepsOf(campaign: Campaign): Step[] {
   if (closedWithoutGoal) {
     steps.push({
       title: "El aporte vuelve al donante",
-      detail: <>El plazo venció sin cumplir la meta, así que el aporte no se entrega.</>,
+      detail: <>El plazo venció sin cumplir la meta, así que el aporte se devuelve completo.</>,
       state: status === "refunded" ? "done" : "current",
       receipt: refunded,
     });
   } else {
     steps.push({
       title: "El aporte se entrega",
-      detail: <>Un verificador lee los pagos en la red y libera el aporte a la fundación.</>,
+      detail: (
+        <>
+          El sitio comprueba en la red pública que la meta se cumplió y el aporte sale de la
+          custodia a la cuenta de la fundación.
+        </>
+      ),
       state: status === "released" ? "done" : goalMet ? "current" : "pending",
       receipt: released,
     });
@@ -113,7 +119,7 @@ export function MatchSteps({ campaign }: { campaign: Campaign }) {
             <p className="text-muted-foreground">{step.detail}</p>
             {step.receipt && (
               <p className="text-sm text-muted-foreground">
-                {dateTime(step.receipt.at)}.{" "}
+                {dateTime(step.receipt.at)} ·{" "}
                 <a className={LINK} href={step.receipt.txUrl} target="_blank" rel="noreferrer">
                   Ver comprobante
                   <ExternalIcon />

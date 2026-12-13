@@ -9,11 +9,11 @@ import type { Campaign } from "./types";
 /** En qué está el aporte de contrapartida. */
 export type MatchState = "pending" | "locked" | "releasing" | "released" | "expired" | "refunded";
 
-export function matchStateOf(campaign: Pick<Campaign, "status" | "escrowUrl">): MatchState {
+export function matchStateOf(campaign: Pick<Campaign, "status" | "matchLocked">): MatchState {
   switch (campaign.status) {
     case "open":
-      // Una campaña abierta sin contrato todavía no tiene el aporte retenido.
-      return campaign.escrowUrl ? "locked" : "pending";
+      // Que exista la custodia no basta: el aporte está bloqueado cuando su donante ya lo puso.
+      return campaign.matchLocked ? "locked" : "pending";
     case "goal_met":
       return "releasing";
     case "released":
@@ -61,7 +61,7 @@ export function progressOf(campaign: Pick<Campaign, "goalAmount" | "raisedAmount
 
 /**
  * Lo que recibe la fundación en total si la comunidad cumple la meta:
- * las donaciones completas más el aporte, menos la comisión del contrato.
+ * las donaciones completas más el aporte, menos la comisión de la custodia.
  */
 export function totalIfGoalMet(campaign: Pick<Campaign, "goalAmount" | "matchAmount">): number {
   return campaign.goalAmount + netOfEscrowFee(campaign.matchAmount);

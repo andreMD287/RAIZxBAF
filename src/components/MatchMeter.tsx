@@ -15,14 +15,14 @@ import { CheckIcon, ClockIcon, LockIcon, LockOpenIcon, ReturnIcon } from "./icon
 /**
  * Medidor de la campaña: una sola barra con todo lo que recibiría la fundación.
  * La parte izquierda es lo que dona la comunidad y se llena donación por donación;
- * la derecha es el aporte de contrapartida, rayado mientras está retenido.
+ * la derecha es el aporte de contrapartida, rayado mientras está en custodia.
  * Los anchos son proporcionales a los montos.
  */
 
 const MATCH_BADGE: Record<MatchState, { label: string; icon: ReactNode }> = {
   pending: { label: "Por bloquear", icon: <LockOpenIcon /> },
   locked: { label: "Bloqueado", icon: <LockIcon /> },
-  releasing: { label: "Liberando", icon: <LockOpenIcon /> },
+  releasing: { label: "Por entregar", icon: <LockOpenIcon /> },
   released: { label: "Entregado", icon: <CheckIcon /> },
   expired: { label: "Plazo vencido", icon: <ClockIcon /> },
   refunded: { label: "Devuelto", icon: <ReturnIcon /> },
@@ -48,7 +48,51 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
   // Si la comunidad supera la meta, la barra queda llena en vez de desbordarse.
   const scale = Math.max(goalAmount, raisedAmount);
   const progress = progressOf(campaign);
-  const matchGoesToFoundation = state !== "expired" && state !== "refunded";
+  const total = (
+    <strong className="font-semibold text-on-ink">
+      {money(totalIfGoalMet(campaign))} {asset}
+    </strong>
+  );
+  const fee = `La custodia del aporte cobra una comisión de ${ESCROW_FEE_LABEL}.`;
+  /** Qué pasa con el aporte, dicho en el tiempo que corresponde a cada momento. */
+  const outcome: Record<MatchState, ReactNode> = {
+    pending: (
+      <>
+        Falta que el donante de la contrapartida ponga su aporte. Cuando lo haga y la comunidad
+        llegue a {money(goalAmount)} {asset}, la fundación recibe {total} en total.
+      </>
+    ),
+    locked: (
+      <>
+        Cuando la comunidad llegue a {money(goalAmount)} {asset}, la fundación recibe {total} en
+        total. {fee}
+      </>
+    ),
+    releasing: (
+      <>
+        La comunidad cumplió la meta. El aporte de {money(matchAmount)} {asset} sale de la custodia
+        hacia la cuenta de la fundación, que recibe {total} en total.
+      </>
+    ),
+    released: (
+      <>
+        La comunidad cumplió la meta y el aporte ya se entregó: con él, la fundación recibió{" "}
+        {total} por la meta de esta campaña. {fee}
+      </>
+    ),
+    expired: (
+      <>
+        El plazo venció sin cumplir la meta. Lo que donó la comunidad ya está en la cuenta de la
+        fundación; el aporte de contrapartida se devuelve a quien lo puso.
+      </>
+    ),
+    refunded: (
+      <>
+        El plazo venció sin cumplir la meta. Lo que donó la comunidad ya está en la cuenta de la
+        fundación; el aporte de contrapartida se devolvió a quien lo puso.
+      </>
+    ),
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,22 +149,7 @@ export function MatchMeter({ campaign }: { campaign: Campaign }) {
         </div>
       </div>
 
-      <p className="max-w-[60ch] text-on-ink-muted">
-        {matchGoesToFoundation ? (
-          <>
-            Cuando la comunidad llegue a {money(goalAmount)} {asset}, la fundación recibe{" "}
-            <strong className="font-semibold text-on-ink">
-              {money(totalIfGoalMet(campaign))} {asset}
-            </strong>{" "}
-            en total. El contrato descuenta {ESCROW_FEE_LABEL} del aporte como comisión.
-          </>
-        ) : (
-          <>
-            La meta no se cumplió antes del plazo. Lo que donó la comunidad ya está en la cuenta de
-            la fundación; el aporte de contrapartida vuelve a quien lo comprometió.
-          </>
-        )}
-      </p>
+      <p className="max-w-[60ch] text-on-ink-muted">{outcome[state]}</p>
     </div>
   );
 }

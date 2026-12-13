@@ -10,7 +10,7 @@ import { useSite } from "./SiteProvider";
 
 const LINK_ON_INK = `inline-flex min-h-11 items-center rounded-sm font-semibold text-on-ink underline decoration-palette-1 decoration-2 underline-offset-4 transition-colors duration-150 hover:text-palette-2 ${FOCUS} focus-visible:outline-palette-2`;
 
-/** La campaña activa en el inicio: cuánto va y qué falta para liberar el aporte. */
+/** La campaña abierta en el inicio: cuánto va y qué falta para que se entregue el aporte. */
 export function HomeCampaign() {
   const { state, refresh } = useSite();
 
@@ -68,7 +68,8 @@ export function HomeCampaign() {
           />
         )}
         <p className="text-on-ink-muted">
-          Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>
+          Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>, hora de
+          Colombia
         </p>
         <Link href={`/campana/${campaign.id}`} className={`${LINK_ON_INK} sm:ml-auto`}>
           Ver la campaña completa

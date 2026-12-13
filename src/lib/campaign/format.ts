@@ -8,7 +8,11 @@ export function money(amount: number): string {
   return amount.toLocaleString("es-CO", { maximumFractionDigits: 2 });
 }
 
-/** 12 dic 2026, 11:59 p. m. */
+/** 12 dic 2026, 11:59 p. m. Siempre en hora de Colombia, esté donde esté quien mira. */
 export function dateTime(iso: string): string {
-  return new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString("es-CO", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Bogota",
+  });
 }

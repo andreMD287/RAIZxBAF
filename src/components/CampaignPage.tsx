@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Campaign, CampaignStatus } from "@/lib/campaign/types";
 import { dateTime, money } from "@/lib/campaign/format";
 import { ExternalIcon } from "./icons";
@@ -20,11 +19,11 @@ export interface CampaignPageProps {
 }
 
 const STATUS_TEXT: Record<CampaignStatus, string> = {
-  open: "El aporte está bloqueado hasta que la comunidad cumpla la meta",
+  open: "El aporte está en custodia hasta que la comunidad cumpla la meta",
   goal_met: "Meta cumplida: el aporte se está entregando a la fundación",
   released: "Meta cumplida: la fundación recibió el aporte",
   expired: "El plazo venció sin cumplir la meta",
-  refunded: "El plazo venció y el aporte volvió al donante",
+  refunded: "El plazo venció y el aporte se devolvió a quien lo puso",
 };
 
 /** Lo que dice la calcomanía de la esquina según cómo va la campaña. */
@@ -65,7 +64,7 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
       >
         <h2 id="meta-titulo" className="font-display text-xl leading-snug font-bold sm:text-2xl">
           {preparing
-            ? "Campaña en preparación: falta bloquear el aporte de contrapartida"
+            ? "Campaña en preparación: falta que su donante ponga el aporte"
             : STATUS_TEXT[campaign.status]}
         </h2>
 
@@ -83,13 +82,9 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
             </button>
           )}
           <p className="text-on-ink-muted">
-            Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>
+            Plazo: <span className="text-on-ink">{dateTime(campaign.deadline)}</span>, hora de
+            Colombia
           </p>
-          {preparing && (
-            <Link href={`/aporte/${campaign.id}`} className={LINK_ON_INK}>
-              Soy quien pone el aporte: bloquearlo
-            </Link>
-          )}
           {campaign.escrowUrl && (
             <a
               className={`${LINK_ON_INK} sm:ml-auto`}
@@ -97,7 +92,8 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
               target="_blank"
               rel="noreferrer"
             >
-              {campaign.matchLocked ? "Verificar el aporte bloqueado" : "Ver el contrato en la red"}
+              {campaign.matchLocked ? "Comprobar el aporte en custodia" : "Ver la custodia"}
+              <span className="sr-only"> (abre un explorador público en otra pestaña)</span>
               <ExternalIcon />
             </a>
           )}
@@ -107,7 +103,7 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
       <div className="grid gap-12 lg:grid-cols-[5fr_6fr] lg:gap-14">
         <section className="flex flex-col gap-6" aria-labelledby="pasos-titulo">
           <h2 id="pasos-titulo" className={H2}>
-            Cómo se libera el aporte
+            Cómo funciona la contrapartida
           </h2>
           <MatchSteps campaign={campaign} />
         </section>
