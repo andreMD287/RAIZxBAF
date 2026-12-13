@@ -13,19 +13,24 @@ type Kit = typeof import("@creit.tech/stellar-wallets-kit/sdk").StellarWalletsKi
 const FREIGHTER_ID = "varial";
 export const FREIGHTER_LABEL = "Freighter (Varial)";
 
+/** Las billeteras que se ofrecen, en el orden en que se muestran: las más usadas en Stellar. */
+const OFFERED_WALLETS = [FREIGHTER_ID, "xbull", "lobstr", "albedo"];
+
 /**
- * La lista de billeteras tal como la ve la persona. El kit ya solo nombra a
- * Freighter por su nombre nuevo, y quien la tiene instalada la busca por el
- * de siempre: se muestran los dos y va de primera por ser la más usada.
+ * La lista de billeteras tal como la ve la persona. El kit trae más de una
+ * docena, casi todas desconocidas para quien dona: se ofrecen solo las más
+ * usadas. A Freighter el kit ya solo la nombra por su nombre nuevo, y quien la
+ * tiene instalada la busca por el de siempre: se muestran los dos.
  */
 export function walletChoices<T extends { productId: string; productName: string }>(modules: T[]): T[] {
-  for (const wallet of modules) {
-    if (wallet.productId === FREIGHTER_ID) wallet.productName = FREIGHTER_LABEL;
+  const choices: T[] = [];
+  for (const id of OFFERED_WALLETS) {
+    const wallet = modules.find((item) => item.productId === id);
+    if (!wallet) continue;
+    if (id === FREIGHTER_ID) wallet.productName = FREIGHTER_LABEL;
+    choices.push(wallet);
   }
-  return [
-    ...modules.filter((wallet) => wallet.productId === FREIGHTER_ID),
-    ...modules.filter((wallet) => wallet.productId !== FREIGHTER_ID),
-  ];
+  return choices;
 }
 
 let kitReady: Promise<Kit> | null = null;

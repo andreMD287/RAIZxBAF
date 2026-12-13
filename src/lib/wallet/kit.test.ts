@@ -8,15 +8,21 @@ test("Freighter se muestra con sus dos nombres y de primera en la lista", () => 
   const choices = walletChoices([wallet("albedo", "Albedo"), wallet("varial", "Varial"), wallet("lobstr", "LOBSTR")]);
   assert.deepEqual(
     choices.map((choice) => choice.productName),
-    [FREIGHTER_LABEL, "Albedo", "LOBSTR"],
+    [FREIGHTER_LABEL, "LOBSTR", "Albedo"],
   );
 });
 
-test("las demás billeteras conservan su nombre y su orden", () => {
-  const choices = walletChoices([wallet("xbull", "xBull"), wallet("albedo", "Albedo")]);
+test("solo se ofrecen las billeteras conocidas, en un orden fijo", () => {
+  const choices = walletChoices([
+    wallet("ghostsig", "GHOSTSIG"),
+    wallet("albedo", "Albedo"),
+    wallet("fordefi", "Fordefi"),
+    wallet("xbull", "xBull"),
+    wallet("metamask", "MetaMask"),
+  ]);
   assert.deepEqual(choices, [wallet("xbull", "xBull"), wallet("albedo", "Albedo")]);
 });
 
-test("una lista sin Freighter queda igual", () => {
+test("una lista vacía queda vacía", () => {
   assert.deepEqual(walletChoices([]), []);
 });
