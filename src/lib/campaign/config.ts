@@ -1,38 +1,33 @@
-import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { seedStore } from "../../content/seed";
 import type { Need } from "../needs/types";
-import {
-  featuredCampaign,
-  parseStoreFile,
-  serializeStoreFile,
-  upsertCampaign,
-  upsertNeed,
-  type StoreFile,
-} from "./store";
+import { featuredCampaign, upsertCampaign, upsertNeed, type StoreFile } from "./store";
+import { openStore, pickStorage, type Store } from "./storage";
 import type { CampaignConfig, CampaignEvent } from "./types";
 
 /**
- * Las campañas y las necesidades se guardan en un archivo local que no se
- * versiona: cada entorno crea las suyas con `pnpm testnet:setup` o desde el panel.
+ * Las campañas y las necesidades de la fundación. Al desarrollar se guardan en
+ * un archivo local que no se versiona (lo crea `pnpm testnet:setup` o el
+ * panel); el sitio publicado las guarda en su base de datos. Mientras no haya
+ * nada guardado se leen los datos de arranque que vienen con el código.
  */
 export const CAMPAIGN_CONFIG_FILE = "campaign.config.json";
 
 const configPath = () => path.join(process.cwd(), CAMPAIGN_CONFIG_FILE);
 
-async function readStore(): Promise<StoreFile> {
-  let raw: string;
-  try {
-    raw = await readFile(configPath(), "utf8");
-  } catch {
-    throw new Error(
-      `No existe ${CAMPAIGN_CONFIG_FILE}. Créalo con "pnpm testnet:setup".`,
-    );
-  }
-  return parseStoreFile(raw);
-}
+/** Se arma en cada uso porque los scripts cargan el entorno después de importar. */
+const store = (): Store =>
+  openStore(pickStorage({ env: process.env, filePath: configPath() }), seedStore);
 
-async function writeStore(store: StoreFile): Promise<void> {
-  await writeFile(configPath(), serializeStoreFile(store), "utf8");
+const readStore = (): Promise<StoreFile> => store().read();
+const writeStore = (next: StoreFile): Promise<void> => store().write(next);
+
+/**
+ * Lanza StoreReadOnlyError si aquí no se puede guardar. Se llama antes de
+ * mover dinero o crear un contrato, para no dejar nada a medias en la red.
+ */
+export function assertStoreWritable(): void {
+  store().assertWritable();
 }
 
 /** Todas las campañas, en el orden en que se crearon. */
@@ -64,10 +59,12 @@ export class CampaignNotFoundError extends Error {
 
 /** Guarda una campaña: reemplaza la que tenga su identificador o la agrega. */
 export async function writeCampaignConfig(config: CampaignConfig): Promise<void> {
-  const store: StoreFile = (await campaignConfigExists())
-    ? await readStore()
-    : { campaigns: [], needs: [] };
-  await writeStore({ ...store, campaigns: upsertCampaign(store.campaigns, config) });
+  const current = store();
+  // Un archivo local que aún no existe empieza vacío: quien clona el proyecto
+  // crea su propia campaña y no hereda la de los datos de arranque.
+  const startsEmpty = current.kind === "file" && !(await current.exists());
+  const saved: StoreFile = startsEmpty ? { campaigns: [], needs: [] } : await current.read();
+  await current.write({ ...saved, campaigns: upsertCampaign(saved.campaigns, config) });
 }
 
 /**
@@ -78,11 +75,11 @@ export async function updateCampaign(
   id: string,
   change: (current: CampaignConfig) => CampaignConfig,
 ): Promise<CampaignConfig> {
-  const store = await readStore();
-  const current = store.campaigns.find((item) => item.id === id);
+  const saved = await readStore();
+  const current = saved.campaigns.find((item) => item.id === id);
   if (!current) throw new CampaignNotFoundError(id);
   const updated = change(current);
-  await writeStore({ ...store, campaigns: upsertCampaign(store.campaigns, updated) });
+  await writeStore({ ...saved, campaigns: upsertCampaign(saved.campaigns, updated) });
   return updated;
 }
 
@@ -105,29 +102,25 @@ export class NeedNotFoundError extends Error {
 export async function addNeed(
   create: (existing: Need[], campaigns: CampaignConfig[]) => Need,
 ): Promise<Need> {
-  const store = await readStore();
-  const need = create(store.needs, store.campaigns);
-  await writeStore({ ...store, needs: upsertNeed(store.needs, need) });
+  const saved = await readStore();
+  const need = create(saved.needs, saved.campaigns);
+  await writeStore({ ...saved, needs: upsertNeed(saved.needs, need) });
   return need;
 }
 
 /** Cambia una necesidad leyendo su versión más reciente justo antes de escribir. */
 export async function updateNeed(id: string, change: (current: Need) => Need): Promise<Need> {
-  const store = await readStore();
-  const current = store.needs.find((item) => item.id === id);
+  const saved = await readStore();
+  const current = saved.needs.find((item) => item.id === id);
   if (!current) throw new NeedNotFoundError(id);
   const updated = change(current);
-  await writeStore({ ...store, needs: upsertNeed(store.needs, updated) });
+  await writeStore({ ...saved, needs: upsertNeed(saved.needs, updated) });
   return updated;
 }
 
-export async function campaignConfigExists(): Promise<boolean> {
-  try {
-    await readFile(configPath(), "utf8");
-    return true;
-  } catch {
-    return false;
-  }
+/** Verdadero si ya se guardó algo; mientras no, se leen los datos de arranque. */
+export function campaignConfigExists(): Promise<boolean> {
+  return store().exists();
 }
 
 /** Agrega un evento sin duplicar los que solo pueden ocurrir una vez. */
