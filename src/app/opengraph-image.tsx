@@ -52,7 +52,7 @@ export default function OpengraphImage() {
             Dona y mira a dónde llega
           </div>
           <div style={{ display: "flex", fontSize: 36, color: "#b9d3c4", maxWidth: 900 }}>
-            {`${foundation.children} niños y niñas de ${foundation.place}. Cada donación se puede comprobar.`}
+            {`${foundation.years} años con los niños y niñas de ${foundation.place}. Cada donación se puede comprobar.`}
           </div>
         </div>
 

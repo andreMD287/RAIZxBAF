@@ -6,9 +6,11 @@ import { RiseText } from "@/components/motion/RiseText";
 import { Sticker } from "@/components/motion/Sticker";
 import { DonateButton } from "@/components/site/DonateButton";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
+import { ImpactTiers } from "@/components/site/ImpactTiers";
 import { NeedsBoard } from "@/components/site/NeedsBoard";
 import { Sprout } from "@/components/site/Sprout";
 import { BUTTON_OUTLINE_LG, H1, H2, LINK, PAGE } from "@/components/ui";
+import { ExternalIcon } from "@/components/icons";
 import { foundation } from "@/content/foundation";
 
 /** Un color de la paleta por actividad, igual que los tramos del medidor. */
@@ -66,7 +68,7 @@ export default function Home() {
       {/* ── Entrada ─────────────────────────────────────────── */}
       <section className={`${PAGE} grid items-center gap-12 pt-10 lg:grid-cols-[7fr_5fr] lg:gap-10 lg:pt-16`}>
         <div className="rise-now flex flex-col gap-7">
-          <h1 className={`${H1} text-[clamp(2.9rem,8.2vw,6.25rem)]`}>
+          <h1 className={`${H1} text-[clamp(2.6rem,6.8vw,5.5rem)]`}>
             <RiseText text={foundation.headline} />
           </h1>
           <p className="rise-block max-w-[52ch] text-lg sm:text-xl" style={delay(520)}>
@@ -87,10 +89,10 @@ export default function Home() {
           </div>
           <div style={delay(1500)}>
             <Sticker color="bg-palette-2" tilt={-7} order={0} className="absolute -top-4 -left-3 text-lg sm:text-xl">
-              desde {foundation.since}
+              {foundation.years} años sirviendo
             </Sticker>
             <Sticker color="bg-palette-1" tilt={5} order={1} className="absolute top-[38%] -right-4 text-lg sm:-right-6 sm:text-xl">
-              {foundation.children} niños y niñas
+              {foundation.figures[0].value} niños y niñas
             </Sticker>
             <Sticker color="bg-palette-5" tilt={-4} order={2} className="absolute -bottom-4 left-6 text-lg sm:text-xl">
               {foundation.place}
@@ -132,6 +134,20 @@ export default function Home() {
         <HomeCampaign />
       </section>
 
+      {/* ── En qué se convierte ─────────────────────────────── */}
+      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="impacto-titulo">
+        <InView className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <h2 id="impacto-titulo" className={`${H2} max-w-[16ch]`}>
+            <RiseText text="En qué se convierte tu donación" />
+          </h2>
+          <p className="rise-block max-w-[38ch] text-lg" style={delay(300)}>
+            Tres ejemplos, con las cuentas que hace la fundación en pesos. Puedes donar cualquier
+            monto.
+          </p>
+        </InView>
+        <ImpactTiers />
+      </section>
+
       {/* ── Qué hacemos ─────────────────────────────────────── */}
       <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="hacemos-titulo">
         <InView className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
@@ -139,8 +155,8 @@ export default function Home() {
             <RiseText text="Qué hacemos con los niños y niñas" />
           </h2>
           <p className="rise-block max-w-[38ch] text-lg" style={delay(300)}>
-            {foundation.children} niños y niñas pasan sus días con nosotros. Esto es lo que
-            encuentran.
+            Más de 600 niños y niñas han pasado por la fundación. Esto es lo que encuentran
+            cada semana.
           </p>
         </InView>
         <ul className="border-t-2 border-ink">
@@ -241,6 +257,60 @@ export default function Home() {
             ))}
           </ul>
         </InView>
+      </section>
+
+      {/* ── Quiénes somos ───────────────────────────────────── */}
+      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="somos-titulo">
+        <InView>
+          <h2 id="somos-titulo" className={H2}>
+            <RiseText text="Quiénes somos" />
+          </h2>
+        </InView>
+        <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
+          <dl className="grid grid-cols-2 gap-4">
+            {foundation.figures.map((figure, index) => (
+              <div
+                key={figure.label}
+                className={`flex flex-col justify-between gap-3 rounded-3xl border-2 border-ink p-5 shadow-hard-sm sm:p-6 ${ACTIVITY_COLORS[index % ACTIVITY_COLORS.length]}`}
+              >
+                <dt className="order-2 font-semibold">{figure.label}</dt>
+                <dd className="font-display text-5xl leading-[0.9] font-extrabold tracking-[-0.04em] tabular-nums sm:text-7xl">
+                  {figure.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-col gap-5 rounded-3xl border-2 border-ink bg-card p-6 shadow-hard sm:p-8">
+            <p className="font-display text-2xl leading-tight font-extrabold tracking-[-0.02em]">
+              {foundation.legalName}
+            </p>
+            <dl className="flex flex-col gap-4">
+              <div>
+                <dt className="text-sm font-semibold text-muted-foreground">NIT</dt>
+                <dd className="text-lg tabular-nums">{foundation.nit}, entidad sin ánimo de lucro</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-semibold text-muted-foreground">Dirección</dt>
+                <dd className="text-lg">{foundation.address}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-semibold text-muted-foreground">Teléfono y WhatsApp</dt>
+                <dd className="text-lg tabular-nums">
+                  <a href={foundation.whatsapp} target="_blank" rel="noopener noreferrer" className={LINK}>
+                    {foundation.phone}
+                    <ExternalIcon aria-hidden="true" className="size-4" />
+                    <span className="sr-only">(abre WhatsApp en otra pestaña)</span>
+                  </a>
+                </dd>
+              </div>
+            </dl>
+            <a href={foundation.website} target="_blank" rel="noopener noreferrer" className={`${LINK} mt-auto self-start`}>
+              Conoce más en el sitio de la fundación
+              <ExternalIcon aria-hidden="true" className="size-4" />
+              <span className="sr-only">(abre en otra pestaña)</span>
+            </a>
+          </div>
+        </div>
       </section>
     </main>
   );

@@ -19,9 +19,16 @@ export function SiteFooter() {
             {foundation.name}
           </p>
           <p className="text-on-ink-muted">
-            {foundation.place}. Los montos de este sitio se leen de la red de Stellar y cada
-            comprobante abre la transacción en un explorador público.
+            Los montos de este sitio se leen de la red de Stellar y cada comprobante abre la
+            transacción en un explorador público.
           </p>
+          <address className="text-on-ink-muted not-italic">
+            {foundation.address}
+            <br />
+            <a href={foundation.whatsapp} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+              WhatsApp {foundation.phone}
+            </a>
+          </address>
         </div>
         <nav aria-label="Enlaces del pie" className="flex flex-col items-start">
           <Link href="/campana" className={FOOTER_LINK}>
@@ -42,7 +49,7 @@ export function SiteFooter() {
       {/* La entrada del equipo va aparte y en pequeño: quien dona no la necesita. */}
       <div className={`${PAGE} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-on-ink/15 py-3 text-sm text-on-ink-muted`}>
         <p>
-          {foundation.name} · {foundation.place} · Entidad sin ánimo de lucro
+          {foundation.legalName}. NIT {foundation.nit}, entidad sin ánimo de lucro.
         </p>
         <Link
           href="/fundacion"
