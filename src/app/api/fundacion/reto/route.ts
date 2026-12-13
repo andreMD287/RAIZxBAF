@@ -1,5 +1,5 @@
 import { buildSignInChallenge, SignInError } from "@/lib/auth/challenge";
-import { serverKeypair } from "@/lib/auth/server";
+import { ServerKeyMissingError, serverKeypair } from "@/lib/auth/server";
 import { readCampaignConfig } from "@/lib/campaign/config";
 import { NETWORK_PASSPHRASE } from "@/lib/stellar/network";
 
@@ -32,6 +32,16 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof SignInError) {
       return Response.json({ error: error.message }, { status: 400 });
+    }
+    if (error instanceof ServerKeyMissingError) {
+      return Response.json(
+        {
+          error:
+            "El sitio todavía no está listo para abrir el panel: faltan las llaves del servidor. Avísale a quien lo administra.",
+          code: "not_configured",
+        },
+        { status: 503 },
+      );
     }
     console.error(error);
     return Response.json({ error: "No pudimos preparar el inicio de sesión." }, { status: 500 });

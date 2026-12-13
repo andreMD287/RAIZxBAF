@@ -15,12 +15,23 @@ import {
  * Solo se usa en rutas y páginas del servidor: aquí se leen llaves y cookies.
  */
 
+/** Al servidor le falta la llave con la que firma: nadie puede entrar al panel hasta configurarla. */
+export class ServerKeyMissingError extends Error {
+  constructor() {
+    super("Falta VERIFIER_SECRET en las variables del servidor.");
+    this.name = "ServerKeyMissingError";
+  }
+}
+
+/** Verdadero si el servidor tiene la llave con la que firma retos y sesiones. */
+export function serverKeyConfigured(): boolean {
+  return Boolean(process.env.VERIFIER_SECRET);
+}
+
 /** Llave con la que el servidor firma los retos de inicio de sesión y verifica metas. */
 export function serverKeypair(): Keypair {
   const secret = process.env.VERIFIER_SECRET;
-  if (!secret) {
-    throw new Error('Falta VERIFIER_SECRET en .env.local. Corre "pnpm testnet:setup".');
-  }
+  if (!secret) throw new ServerKeyMissingError();
   return Keypair.fromSecret(secret);
 }
 
@@ -57,6 +68,8 @@ export async function closeSession(): Promise<void> {
  * o si la billetera que entró ya no es la de la fundación.
  */
 export async function foundationSession(): Promise<Session | null> {
+  // Sin la llave del servidor no pudo abrirse ninguna sesión.
+  if (!process.env.SESSION_SECRET && !serverKeyConfigured()) return null;
   const store = await cookies();
   const session = readSessionToken(store.get(SESSION_COOKIE)?.value, sessionSecret());
   if (!session) return null;

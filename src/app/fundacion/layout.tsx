@@ -6,7 +6,7 @@ import { PANEL_HEADER_LINK, PANEL_PAGE, PanelHeader } from "@/components/panel/P
 import { PanelShell } from "@/components/panel/PanelShell";
 import { SignIn } from "@/components/panel/SignIn";
 import { foundation } from "@/content/foundation";
-import { foundationSession } from "@/lib/auth/server";
+import { foundationSession, serverKeyConfigured } from "@/lib/auth/server";
 import { readCampaignConfig } from "@/lib/campaign/config";
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ async function PanelGate({ children }: { children: React.ReactNode }) {
           Volver al sitio
         </Link>
       </PanelHeader>
-      <SignIn foundationAddress={await foundationAddress()} />
+      <SignIn foundationAddress={await foundationAddress()} ready={serverKeyConfigured()} />
     </>
   );
 }

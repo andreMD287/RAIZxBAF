@@ -25,7 +25,14 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
  * firmando con la billetera donde recibe las donaciones. `foundationAddress`
  * es pública y se muestra para que no haya duda de cuál billetera usar.
  */
-export function SignIn({ foundationAddress }: { foundationAddress: string | null }) {
+export function SignIn({
+  foundationAddress,
+  ready = true,
+}: {
+  foundationAddress: string | null;
+  /** Falso si al servidor le faltan las llaves para abrir sesiones. */
+  ready?: boolean;
+}) {
   const router = useRouter();
   const wallet = useWallet();
   const [step, setStep] = useState<Step>("idle");
@@ -141,7 +148,12 @@ export function SignIn({ foundationAddress }: { foundationAddress: string | null
           </div>
         )}
 
-        {wrongWallet ? (
+        {!ready ? (
+          <p role="alert" className="rounded-xl border-2 border-ink bg-palette-2 p-4">
+            <span className="font-semibold">El panel todavía no se puede abrir en este sitio.</span>{" "}
+            Faltan las llaves del servidor; se configuran una sola vez donde está publicado.
+          </p>
+        ) : wrongWallet ? (
           <div role="alert" className="flex flex-col gap-3 rounded-xl border-2 border-destructive p-4">
             <p className="font-semibold text-destructive">
               Tienes conectada otra billetera ({shortAddress(wallet.address!)}).
