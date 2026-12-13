@@ -82,4 +82,9 @@ export interface CampaignConfig {
   escrowContractId: string | null;
   /** Acciones sobre la contrapartida, con el enlace a su transacción. */
   events: CampaignEvent[];
+  /**
+   * Cuándo intentó el sitio por última vez entregar o devolver el aporte por su
+   * cuenta. Evita dos intentos seguidos mientras el primero sigue en curso.
+   */
+  settleAttemptAt?: string;
 }
