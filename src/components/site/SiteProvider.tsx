@@ -1,12 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { sileo } from "sileo";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { foundation } from "@/content/foundation";
 import type { Campaign } from "@/lib/campaign/types";
 import { money } from "@/lib/campaign/format";
 import { GENERAL_ID, type NeedView } from "@/lib/needs/types";
-import { DonateDialog, type DonationReceipt, type DonationTarget } from "../DonateDialog";
+import { DonateDialog, type DonationTarget } from "../DonateDialog";
 import { useWallet, type Wallet } from "../wallet/useWallet";
 
 /**
@@ -50,11 +49,11 @@ interface Site {
   /** Vuelve a leer la campaña y las necesidades de la red. */
   refresh: () => Promise<void>;
   /**
-   * Abre el selector de billeteras si hace falta y luego el diálogo para donar,
-   * con `destination` ya marcado (una necesidad, una campaña o nada en particular).
+   * Abre el diálogo para donar con `destination` ya marcado (una necesidad,
+   * una campaña o nada en particular). La billetera se conecta adentro.
    */
-  donate: (destination?: string) => Promise<void>;
-  /** Verdadero mientras se abre el selector de billeteras. */
+  donate: (destination?: string) => void;
+  /** Verdadero mientras la persona elige su billetera. */
   donateBusy: boolean;
   /** Cuántas donaciones se han hecho en esta visita; cambia para avisar a las listas. */
   donationsMade: number;
@@ -99,6 +98,12 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   /** Cambia cada vez que se abre el diálogo, para que empiece limpio. */
   const [turn, setTurn] = useState(0);
   const [donationsMade, setDonationsMade] = useState(0);
+  /**
+   * Mientras la persona elige su billetera el diálogo se esconde: un diálogo
+   * modal deja inactivo todo lo demás, incluido el selector de billeteras.
+   */
+  const [picking, setPicking] = useState(false);
+  const pickingRef = useRef(false);
   const wallet = useWallet();
 
   const refresh = useCallback(async () => {
@@ -148,48 +153,38 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     return list;
   }, [needs, campaigns]);
 
-  // El selector de billeteras se abre antes que el diálogo: un diálogo modal
-  // dejaría inactivo todo lo demás, incluido el selector.
-  const open = useCallback((target: string) => {
+  const donate = useCallback((destination?: string) => {
     setTurn((current) => current + 1);
-    setDonating(target);
+    setDonating(destination ?? GENERAL_ID);
   }, []);
 
-  const donate = useCallback(
-    async (destination?: string) => {
-      const connected = address ?? (await connect());
-      if (connected) open(destination ?? GENERAL_ID);
+  /** Esconde el diálogo, deja elegir billetera y lo vuelve a mostrar tal como estaba. */
+  const pickWallet = useCallback(
+    async (replace: boolean) => {
+      pickingRef.current = true;
+      setPicking(true);
+      try {
+        if (replace) await disconnect();
+        await connect();
+      } finally {
+        pickingRef.current = false;
+        setPicking(false);
+      }
     },
-    [address, connect, open],
+    [connect, disconnect],
   );
 
-  const changeWallet = useCallback(async () => {
-    const target = donating ?? GENERAL_ID;
-    setDonating(null);
-    await disconnect();
-    if (await connect()) open(target);
-  }, [connect, disconnect, donating, open]);
+  const closeDialog = useCallback(() => {
+    // Esconderlo para elegir billetera no es cerrarlo.
+    if (!pickingRef.current) setDonating(null);
+  }, []);
 
-  const donationCompleted = useCallback(
-    (receipt: DonationReceipt) => {
-      setDonating(null);
-      const where = receipt.destination?.title;
-      sileo.action({
-        title: "Donación recibida",
-        description: `Gracias. Tus ${money(receipt.amount)} USDC ya están en la cuenta de la fundación${where ? `, para «${where}»` : ""}.`,
-        duration: 10000,
-        button: {
-          title: "Ver comprobante",
-          onClick: () => window.open(receipt.txUrl, "_blank", "noopener,noreferrer"),
-        },
-      });
-      setTimeout(() => {
-        refresh();
-        setDonationsMade((count) => count + 1);
-      }, AFTER_DONATION_MS);
-    },
-    [refresh],
-  );
+  const donationCompleted = useCallback(() => {
+    setTimeout(() => {
+      refresh();
+      setDonationsMade((count) => count + 1);
+    }, AFTER_DONATION_MS);
+  }, [refresh]);
 
   const site = useMemo<Site>(
     () => ({
@@ -208,21 +203,21 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   return (
     <SiteContext.Provider value={site}>
       {children}
-      {address && (
-        <DonateDialog
-          // Cada vez que se abre empieza limpio, con el destino pedido ya marcado.
-          key={turn}
-          open={donating !== null}
-          walletAddress={address}
-          foundationName={foundation.name}
-          asset="USDC"
-          targets={targets}
-          initialTarget={donating ?? GENERAL_ID}
-          onClose={() => setDonating(null)}
-          onChangeWallet={changeWallet}
-          onDonated={donationCompleted}
-        />
-      )}
+      <DonateDialog
+        // Cada vez que se abre empieza limpio, con el destino pedido ya marcado.
+        key={turn}
+        open={donating !== null && !picking}
+        walletAddress={address}
+        connecting={picking}
+        foundationName={foundation.name}
+        asset="USDC"
+        targets={targets}
+        initialTarget={donating ?? GENERAL_ID}
+        onClose={closeDialog}
+        onConnect={() => pickWallet(false)}
+        onChangeWallet={() => pickWallet(true)}
+        onDonated={donationCompleted}
+      />
     </SiteContext.Provider>
   );
 }

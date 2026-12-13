@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { shortAddress } from "@/lib/campaign/format";
+import { money, shortAddress } from "@/lib/campaign/format";
 import { signWithWallet } from "@/lib/wallet/kit";
-import { BUTTON_ACCENT, FOCUS } from "./ui";
+import { BUTTON_ACCENT, BUTTON_OUTLINE, FOCUS, LINK } from "./ui";
+import { useWalletStatus } from "./wallet/useWalletStatus";
 
 export interface DonationReceipt {
   amount: number;
@@ -23,8 +25,10 @@ export interface DonationTarget {
 
 export interface DonateDialogProps {
   open: boolean;
-  /** Dirección de la billetera con la que se va a donar. */
-  walletAddress: string;
+  /** Dirección de la billetera con la que se va a donar; null si todavía no hay ninguna conectada. */
+  walletAddress: string | null;
+  /** Verdadero mientras la persona elige su billetera. */
+  connecting: boolean;
   foundationName: string;
   asset: string;
   /** Entre qué se puede elegir. Siempre hay al menos una opción. */
@@ -32,14 +36,19 @@ export interface DonateDialogProps {
   /** La opción que llega marcada. */
   initialTarget: string;
   onClose: () => void;
+  /** Abre el selector de billeteras; el diálogo se esconde mientras tanto. */
+  onConnect: () => void;
   onChangeWallet: () => void;
+  /** La donación ya quedó en la red: hay que volver a leer los montos. */
   onDonated: (receipt: DonationReceipt) => void;
 }
 
 type Step = "form" | "preparing" | "signing" | "sending";
 
 const SUGGESTED_AMOUNTS = ["5", "10", "25", "50"];
-const AMOUNT_PATTERN = /^\d+(\.\d{1,7})?$/;
+/** Montos con máximo dos decimales, como el dinero de todos los días. */
+const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+const MIN_AMOUNT = 1;
 
 const STEP_LABEL: Record<Exclude<Step, "form">, string> = {
   preparing: "Preparando tu donación…",
@@ -64,11 +73,13 @@ export function DonateDialog(props: DonateDialogProps) {
   const {
     open,
     walletAddress,
+    connecting,
     foundationName,
     asset,
     targets,
     initialTarget,
     onClose,
+    onConnect,
     onChangeWallet,
     onDonated,
   } = props;
@@ -76,12 +87,22 @@ export function DonateDialog(props: DonateDialogProps) {
   const [amount, setAmount] = useState("10");
   const [chosen, setChosen] = useState(initialTarget);
   const [step, setStep] = useState<Step>("form");
+  /** El monto está mal escrito: se dice junto al campo. */
+  const [amountError, setAmountError] = useState<string | null>(null);
+  /** Algo más impidió la donación: se dice junto al botón. */
   const [error, setError] = useState<string | null>(null);
+  /** La donación ya hecha: el diálogo pasa a dar las gracias. */
+  const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
+  const status = useWalletStatus(walletAddress, open && !receipt);
   const amountId = useId();
   const errorId = useId();
   const busy = step !== "form";
   // Si lo elegido deja de estar disponible mientras el diálogo está abierto, vuelve a la primera opción.
   const target = targets.find((item) => item.id === chosen) ?? targets[0];
+  const typed = Number(amount.trim().replace(",", "."));
+  /** La billetera existe pero aún no puede enviar USDC: no tiene sentido dejarla intentar. */
+  const notReady = status !== null && status.state !== "ready";
+  const short = status?.state === "ready" && Number.isFinite(typed) && typed > status.usdc;
 
   // El <dialog> nativo mueve el foco adentro, lo atrapa, cierra con Escape
   // y al cerrar lo devuelve al botón que lo abrió.
@@ -94,11 +115,20 @@ export function DonateDialog(props: DonateDialogProps) {
 
   async function donate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = amount.trim().replace(",", ".");
-    if (!AMOUNT_PATTERN.test(value) || Number(value) <= 0) {
-      setError("Escribe un monto mayor que cero, por ejemplo 10 o 2.5.");
+    if (!walletAddress) {
+      onConnect();
       return;
     }
+    const value = amount.trim().replace(",", ".");
+    if (!AMOUNT_PATTERN.test(value) || Number(value) < MIN_AMOUNT) {
+      setAmountError(`Escribe un monto de ${MIN_AMOUNT} ${asset} o más, con máximo dos decimales. Por ejemplo 10 o 2,50.`);
+      return;
+    }
+    if (short && status?.state === "ready") {
+      setAmountError(`Tu billetera tiene ${money(status.usdc)} ${asset}. Baja el monto o agrega saldo.`);
+      return;
+    }
+    setAmountError(null);
     setError(null);
 
     try {
@@ -114,15 +144,18 @@ export function DonateDialog(props: DonateDialogProps) {
       try {
         signedXdr = await signWithWallet(xdr, walletAddress);
       } catch {
-        throw new Error("No se confirmó la donación en tu billetera. Puedes intentarlo de nuevo.");
+        throw new Error(
+          "No se confirmó la donación en tu billetera. Si no la cancelaste tú, revisa que esté desbloqueada y en la misma cuenta, y vuelve a intentar.",
+        );
       }
 
       setStep("sending");
-      const receipt = await postJson<DonationReceipt>("/api/donations/submit", {
+      const done = await postJson<DonationReceipt>("/api/donations/submit", {
         signedXdr,
         destination: target.id,
       });
-      onDonated(receipt);
+      setReceipt(done);
+      onDonated(done);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No pudimos procesar la donación.");
     } finally {
@@ -139,6 +172,48 @@ export function DonateDialog(props: DonateDialogProps) {
       aria-labelledby={`${amountId}-title`}
       className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-[2rem] border-2 border-ink bg-card p-0 text-foreground shadow-[8px_8px_0_var(--color-palette-1)] backdrop:bg-ink/70"
     >
+      {receipt ? (
+        <div className="flex flex-col">
+          <header className="flex flex-col gap-2 border-b-2 border-ink bg-palette-4 px-6 pt-6 pb-5">
+            <h2
+              id={`${amountId}-title`}
+              className="font-display text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance"
+            >
+              Gracias por tu donación
+            </h2>
+            <p role="status" className="text-lg">
+              Tus{" "}
+              <span className="font-semibold tabular-nums">
+                {money(receipt.amount)} {asset}
+              </span>{" "}
+              ya están en la cuenta de {foundationName}
+              {receipt.destination?.title ? `, para «${receipt.destination.title}»` : ""}.
+            </p>
+          </header>
+          <div className="flex flex-col gap-5 p-6">
+            <p>
+              Tu donación quedó registrada y cualquiera la puede comprobar. La encuentras cuando
+              quieras en Mis donaciones, y suma desde ya en Transparencia.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <a href={receipt.txUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_OUTLINE}>
+                Ver el comprobante
+                <span className="sr-only"> (abre en otra pestaña)</span>
+              </a>
+              <Link href="/mis-donaciones" onClick={onClose} className={BUTTON_OUTLINE}>
+                Ir a mis donaciones
+              </Link>
+              <button
+                type="button"
+                onClick={onClose}
+                className={`min-h-11 cursor-pointer rounded-full px-5 font-semibold transition-colors duration-150 hover:bg-muted sm:ml-auto ${FOCUS}`}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
       <form onSubmit={donate} className="flex flex-col" noValidate>
         <header className="flex flex-col gap-1 border-b-2 border-ink bg-palette-2 px-6 pt-6 pb-5">
           <h2
@@ -209,17 +284,17 @@ export function DonateDialog(props: DonateDialogProps) {
                   value={amount}
                   onChange={(event) => {
                     setAmount(event.target.value);
-                    setError(null);
+                    setAmountError(null);
                   }}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? errorId : undefined}
+                  aria-invalid={amountError ? true : undefined}
+                  aria-describedby={amountError ? errorId : undefined}
                   className="min-h-16 w-full min-w-0 bg-transparent font-display text-5xl font-extrabold tracking-[-0.04em] tabular-nums outline-none"
                 />
                 <span className="font-display text-xl font-bold">{asset}</span>
               </div>
-              {error && (
+              {amountError && (
                 <p id={errorId} role="alert" className="text-sm font-semibold text-destructive">
-                  {error}
+                  {amountError}
                 </p>
               )}
             </div>
@@ -231,7 +306,7 @@ export function DonateDialog(props: DonateDialogProps) {
                   type="button"
                   onClick={() => {
                     setAmount(suggested);
-                    setError(null);
+                    setAmountError(null);
                   }}
                   aria-pressed={amount === suggested}
                   aria-label={`${suggested} ${asset}`}
@@ -243,23 +318,59 @@ export function DonateDialog(props: DonateDialogProps) {
             </div>
           </fieldset>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-muted py-1 pr-1 pl-4 text-sm">
-            <span>
-              Donas desde <span className="font-mono">{shortAddress(walletAddress)}</span>
-            </span>
-            <button
-              type="button"
-              onClick={onChangeWallet}
-              disabled={busy}
-              className={`min-h-11 cursor-pointer rounded-full px-3 font-semibold text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
-            >
-              Usar otra billetera
-            </button>
-          </div>
+          {walletAddress ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-muted py-1 pr-1 pl-4 text-sm">
+                <span>
+                  Donas desde <span className="font-mono">{shortAddress(walletAddress)}</span>
+                  {status?.state === "ready" && (
+                    <>
+                      {" "}
+                      · tienes{" "}
+                      <span className="font-semibold tabular-nums">
+                        {money(status.usdc)} {asset}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={onChangeWallet}
+                  disabled={busy || connecting}
+                  className={`min-h-11 cursor-pointer rounded-full px-3 font-semibold text-primary underline underline-offset-2 transition-colors duration-150 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+                >
+                  Usar otra billetera
+                </button>
+              </div>
+              {notReady && (
+                <p role="status" className="rounded-2xl border-2 border-ink bg-palette-2 px-4 py-3">
+                  {status?.state === "no_account"
+                    ? "Esta billetera es nueva y todavía no está lista para donar."
+                    : `Esta billetera todavía no tiene ${asset} activado.`}{" "}
+                  <Link href="/como-donar" onClick={onClose} className={LINK}>
+                    Mira cómo prepararla
+                  </Link>
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-muted px-4 py-3">
+              Donas desde una billetera de Stellar con {asset}. ¿No tienes una?{" "}
+              <Link href="/como-donar" onClick={onClose} className={LINK}>
+                Mira cómo donar, paso a paso
+              </Link>
+            </p>
+          )}
 
           <p className="text-sm text-muted-foreground">
-            Versión piloto: esta donación usa USDC de prueba, no dinero real.
+            Versión piloto: esta donación usa {asset} de prueba, no dinero real.
           </p>
+
+          {error && (
+            <p role="alert" className="rounded-xl border-2 border-destructive px-4 py-3 font-semibold text-destructive">
+              {error}
+            </p>
+          )}
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             <button
@@ -270,12 +381,23 @@ export function DonateDialog(props: DonateDialogProps) {
             >
               Cancelar
             </button>
-            <button type="submit" disabled={busy} className={`${BUTTON_ACCENT} disabled:cursor-progress`}>
-              <span aria-live="polite">{busy ? STEP_LABEL[step] : "Donar"}</span>
-            </button>
+            {walletAddress ? (
+              <button
+                type="submit"
+                disabled={busy || notReady}
+                className={`${BUTTON_ACCENT} ${busy ? "disabled:cursor-progress" : ""}`}
+              >
+                <span aria-live="polite">{busy ? STEP_LABEL[step] : `Donar ${Number.isFinite(typed) && typed > 0 ? `${money(typed)} ${asset}` : ""}`.trim()}</span>
+              </button>
+            ) : (
+              <button type="button" onClick={onConnect} disabled={connecting} className={BUTTON_ACCENT}>
+                {connecting ? "Abriendo tu billetera…" : "Conectar mi billetera"}
+              </button>
+            )}
           </div>
         </div>
       </form>
+      )}
     </dialog>
   );
 }
