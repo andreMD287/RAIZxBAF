@@ -96,7 +96,7 @@ async function checkDonorCanPay(donor: string, matchAmount: string): Promise<voi
   if (response.status === 404) {
     throw new LockError(
       "cannot_prepare",
-      "Esa wallet todavía no existe en la red de pruebas de Stellar. Revisa que tu wallet esté en Testnet y tenga fondos.",
+      "Esa billetera todavía no existe en la red de pruebas de Stellar. Revisa que tu billetera esté en Testnet y tenga fondos.",
     );
   }
   if (!response.ok) throw new Error(`Horizon respondió ${response.status} al leer la wallet`);
@@ -107,14 +107,14 @@ async function checkDonorCanPay(donor: string, matchAmount: string): Promise<voi
   if (!usdc) {
     throw new LockError(
       "cannot_prepare",
-      "Tu wallet todavía no tiene activado USDC. Agrega USDC de la red de pruebas en tu wallet y vuelve a intentar.",
+      "Tu billetera todavía no tiene activado USDC. Agrega USDC de la red de pruebas en tu billetera y vuelve a intentar.",
     );
   }
   const needed = toStroops(matchAmount);
   if (toStroops(usdc.balance) < needed) {
     throw new LockError(
       "cannot_prepare",
-      `Tu wallet tiene ${Number(usdc.balance)} USDC y el aporte es de ${Number(stroopsToAmount(needed))} USDC. Agrega USDC de la red de pruebas y vuelve a intentar.`,
+      `Tu billetera tiene ${Number(usdc.balance)} USDC y el aporte es de ${Number(stroopsToAmount(needed))} USDC. Agrega USDC de la red de pruebas y vuelve a intentar.`,
     );
   }
 }
@@ -128,12 +128,12 @@ export async function prepareLock(
 ): Promise<PreparedLock> {
   const config = await campaignToLock(id, now);
   if (!StrKey.isValidEd25519PublicKey(donor)) {
-    throw new LockError("invalid_donor", "La dirección de la wallet no es válida.");
+    throw new LockError("invalid_donor", "La dirección de la billetera no es válida.");
   }
   if (donor === config.foundationAddress) {
     throw new LockError(
       "invalid_donor",
-      "El aporte lo bloquea quien lo pone, no la fundación que lo va a recibir. Conecta la wallet del donante.",
+      "El aporte lo bloquea quien lo pone, no la fundación que lo va a recibir. Conecta la billetera del donante.",
     );
   }
   await checkDonorCanPay(donor, config.matchAmount);
@@ -154,7 +154,7 @@ export async function prepareLock(
   if (!unsigned) {
     throw new LockError(
       "cannot_prepare",
-      "No se pudo preparar el bloqueo del aporte. Revisa que tu wallet esté en la red de pruebas, tenga USDC activado y saldo suficiente, y vuelve a intentar.",
+      "No se pudo preparar el bloqueo del aporte. Revisa que tu billetera esté en la red de pruebas, tenga USDC activado y saldo suficiente, y vuelve a intentar.",
     );
   }
 
@@ -240,7 +240,7 @@ export async function submitLock(
     if (!(await confirmedOnNetwork(txHash))) {
       throw new LockError(
         "not_confirmed",
-        "La red no confirmó el bloqueo del aporte, así que no se movió nada. Revisa que tu wallet tenga el USDC del aporte y vuelve a intentar.",
+        "La red no confirmó el bloqueo del aporte, así que no se movió nada. Revisa que tu billetera tenga el USDC del aporte y vuelve a intentar.",
       );
     }
 
