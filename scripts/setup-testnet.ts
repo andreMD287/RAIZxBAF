@@ -112,7 +112,7 @@ function defaultCampaign(addresses: Record<WalletName, string>): CampaignConfig 
     title: "[Título de la campaña]",
     foundationName: "[Nombre de la fundación]",
     program: "[Programa que financia la campaña]",
-    matchDonorName: "[Donante de la contrapartida]",
+    matchDonorName: "Un aliado de la fundación",
     goalAmount: "200",
     matchAmount: "200",
     startsAt: new Date().toISOString(),

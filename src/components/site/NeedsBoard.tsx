@@ -47,7 +47,9 @@ function NeedCard({ need, color, order }: { need: NeedView; color: string; order
             <span className="mt-1.5 font-semibold">
               {goal
                 ? `de ${money(goal)} USDC que hacen falta en ${monthName()}`
-                : `recibidos en ${monthName()}`}
+                : need.raisedThisMonth > 0
+                  ? `recibidos en ${monthName()}`
+                  : `en ${monthName()}: sé la primera persona en ayudar`}
             </span>
           </p>
 
@@ -83,8 +85,21 @@ function NeedCard({ need, color, order }: { need: NeedView; color: string; order
 
 /** Las necesidades de la fundación, cada una con lo que ha recibido este mes y su botón para donar. */
 export function NeedsBoard() {
-  const { needs } = useSite();
+  const { needs, needsFailed, refresh } = useSite();
 
+  if (needs === null && needsFailed) {
+    return (
+      <div className="flex flex-col items-start gap-4 rounded-3xl border-2 border-ink bg-card p-6 shadow-hard">
+        <p role="alert" className="font-display text-xl font-bold">
+          No pudimos cargar en qué puedes ayudar.
+        </p>
+        <p>Puede ser un problema momentáneo de conexión. Igual puedes donar para donde más se necesite.</p>
+        <button type="button" onClick={refresh} className={BUTTON_INK}>
+          Volver a intentar
+        </button>
+      </div>
+    );
+  }
   if (needs === null) {
     return (
       <div role="status" className="h-72 animate-pulse rounded-3xl border-2 border-ink/20 bg-muted">

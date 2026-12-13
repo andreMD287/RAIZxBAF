@@ -15,7 +15,7 @@ export const seedStore: StoreFile = {
       "title": "Brillo Compartido",
       "foundationName": "Fundación Semillas de Amor",
       "program": "Acompañamiento diario, actividades pedagógicas y juego para 60 niños y niñas de La Calera, Cundinamarca.",
-      "matchDonorName": "[Donante de la contrapartida]",
+      "matchDonorName": "Un aliado de la fundación",
       "goalAmount": "200",
       "matchAmount": "200",
       "startsAt": "2026-12-12T15:35:43.628Z",

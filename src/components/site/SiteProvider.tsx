@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { foundation } from "@/content/foundation";
+import { acceptsDonations, highlightedCampaign } from "@/lib/campaign/featured";
 import type { Campaign } from "@/lib/campaign/types";
 import { money } from "@/lib/campaign/format";
 import { GENERAL_ID, type NeedView } from "@/lib/needs/types";
@@ -22,7 +23,7 @@ const AFTER_DONATION_MS = 4000;
 export type CampaignState =
   | { kind: "loading" }
   | { kind: "ready"; campaign: Campaign }
-  /** La fundación no tiene ninguna campaña con su aporte bloqueado. */
+  /** No hay ninguna campaña abierta ni recién cumplida para destacar. */
   | { kind: "empty" }
   | { kind: "error"; message: string };
 
@@ -40,19 +41,21 @@ const GENERAL_TARGET: DonationTarget = {
 
 interface Site {
   wallet: Wallet;
-  /** La campaña que el sitio muestra primero: la más reciente con su aporte bloqueado. */
+  /** La campaña que el sitio destaca: una abierta con su aporte puesto, o una recién cumplida. */
   state: CampaignState;
   /** Todas las campañas, incluidas las que aún esperan su aporte; null mientras cargan. */
   campaigns: Campaign[] | null;
   /** Las necesidades de la fundación con lo recibido; null mientras cargan. */
   needs: NeedView[] | null;
+  /** Verdadero si las necesidades no se pudieron leer y todavía no hay nada que mostrar. */
+  needsFailed: boolean;
   /** Vuelve a leer la campaña y las necesidades de la red. */
   refresh: () => Promise<void>;
   /**
    * Abre el diálogo para donar con `destination` ya marcado (una necesidad,
    * una campaña o nada en particular). La billetera se conecta adentro.
    */
-  donate: (destination?: string) => void;
+  donate: (destination?: string, amount?: number) => void;
   /** Verdadero mientras la persona elige su billetera. */
   donateBusy: boolean;
   /** Cuántas donaciones se han hecho en esta visita; cambia para avisar a las listas. */
@@ -93,10 +96,13 @@ async function fetchNeeds(): Promise<NeedView[] | null> {
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState<CampaignsState>({ kind: "loading" });
   const [needs, setNeeds] = useState<NeedView[] | null>(null);
+  const [needsFailed, setNeedsFailed] = useState(false);
   /** A qué llega marcado el diálogo abierto; null cuando está cerrado. */
   const [donating, setDonating] = useState<string | null>(null);
   /** Cambia cada vez que se abre el diálogo, para que empiece limpio. */
   const [turn, setTurn] = useState(0);
+  /** El monto con el que se pidió abrir el diálogo, cuando viene de un ejemplo en pesos. */
+  const [presetAmount, setPresetAmount] = useState<number | undefined>(undefined);
   const [donationsMade, setDonationsMade] = useState(0);
   /**
    * Mientras la persona elige su billetera el diálogo se esconde: un diálogo
@@ -113,6 +119,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       nextCampaigns.kind === "error" && current.kind === "ready" ? current : nextCampaigns,
     );
     setNeeds((current) => nextNeeds ?? current);
+    setNeedsFailed(nextNeeds === null);
   }, []);
 
   useEffect(() => {
@@ -129,8 +136,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
   const state = useMemo<CampaignState>(() => {
     if (loaded.kind !== "ready") return loaded;
-    // El servidor las entrega ordenadas: la primera con aporte bloqueado es la destacada.
-    const featured = loaded.campaigns.find((campaign) => campaign.matchLocked);
+    // Una campaña vencida no se destaca: queda en la lista de campañas anteriores.
+    const featured = highlightedCampaign(loaded.campaigns);
     return featured ? { kind: "ready", campaign: featured } : { kind: "empty" };
   }, [loaded]);
 
@@ -142,19 +149,20 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       ? fromNeeds
       : [GENERAL_TARGET, ...fromNeeds];
     for (const campaign of campaigns ?? []) {
-      if (campaign.status !== "open" || !campaign.matchLocked) continue;
+      if (!acceptsDonations(campaign)) continue;
       list.push({
         id: campaign.id,
         title: campaign.title,
-        description: `Campaña con meta: si la comunidad llega a ${money(campaign.goalAmount)} ${campaign.asset}, un donante aporta ${money(campaign.matchAmount)} más.`,
+        description: `Campaña con contrapartida: si la comunidad llega a ${money(campaign.goalAmount)} ${campaign.asset}, un donante aporta ${money(campaign.matchAmount)} más.`,
         badge: "Con contrapartida",
       });
     }
     return list;
   }, [needs, campaigns]);
 
-  const donate = useCallback((destination?: string) => {
+  const donate = useCallback((destination?: string, amount?: number) => {
     setTurn((current) => current + 1);
+    setPresetAmount(amount);
     setDonating(destination ?? GENERAL_ID);
   }, []);
 
@@ -192,12 +200,13 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       state,
       campaigns,
       needs,
+      needsFailed,
       refresh,
       donate,
       donateBusy: wallet.connecting,
       donationsMade,
     }),
-    [wallet, state, campaigns, needs, refresh, donate, donationsMade],
+    [wallet, state, campaigns, needs, needsFailed, refresh, donate, donationsMade],
   );
 
   return (
@@ -213,6 +222,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         asset="USDC"
         targets={targets}
         initialTarget={donating ?? GENERAL_ID}
+        initialAmount={presetAmount}
         onClose={closeDialog}
         onConnect={() => pickWallet(false)}
         onChangeWallet={() => pickWallet(true)}
