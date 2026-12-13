@@ -1,18 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
+import { parseCampaignDraft, type CampaignDraft } from "@/lib/campaign/create";
 import { CAMPAIGN_TEXT_LIMITS } from "@/lib/campaign/edit";
-import type { CampaignStatus } from "@/lib/campaign/types";
+import { money } from "@/lib/campaign/format";
+import { campaignAnchor } from "@/lib/panel/overview";
 import type { PanelCampaign } from "@/lib/panel/types";
 import { MatchMeter } from "../MatchMeter";
-import { BUTTON_INK, BUTTON_OUTLINE, FOCUS } from "../ui";
+import { BUTTON_INK, BUTTON_OUTLINE, FOCUS, LINK } from "../ui";
+import { campaignStatusTag } from "./campaignStatus";
 import { CampaignTextsForm } from "./CampaignTextsForm";
 import { MatchControl, ShareCampaign } from "./MatchControl";
+import { usePanelView } from "./PanelContext";
+import { panelRequest } from "./request";
 
 /**
  * Las campañas con contrapartida de la fundación: crear una nueva, seguir las
- * que están en curso y pedir la entrega o la devolución del aporte.
+ * que están en curso y entregar o devolver el aporte.
  */
 
 type Field = "title" | "program" | "matchDonorName" | "goalAmount" | "matchAmount" | "deadline";
@@ -28,49 +34,98 @@ const EMPTY: Draft = {
   deadline: "",
 };
 
+/** Los campos en el orden en que se ven, para llevar el foco al primero que haya que corregir. */
+const FIELD_ORDER: Field[] = ["title", "program", "goalAmount", "matchAmount", "deadline", "matchDonorName"];
+
 const INPUT = `w-full rounded-xl border-2 bg-card px-3.5 py-2.5 text-base ${FOCUS}`;
 
-const STATUS: Record<CampaignStatus, { text: string; color: string }> = {
-  open: { text: "En curso", color: "bg-palette-3" },
-  goal_met: { text: "Meta cumplida", color: "bg-palette-2" },
-  released: { text: "Aporte entregado", color: "bg-palette-2" },
-  expired: { text: "Plazo vencido", color: "bg-card" },
-  refunded: { text: "Aporte devuelto", color: "bg-card" },
-};
+/** El plazo como se lee en Colombia: "20 de diciembre de 2026, 6:00 p. m." */
+const deadlineText = (iso: string) =>
+  new Date(iso).toLocaleString("es-CO", {
+    timeZone: "America/Bogota",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
 
 function NewCampaignForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const { expire, refresh } = usePanelView();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  /** La campaña ya revisada, mientras se le pide a la persona que confirme que la quiere crear. */
+  const [checked, setChecked] = useState<CampaignDraft | null>(null);
   const [saving, setSaving] = useState(false);
+  const summary = useRef<HTMLDivElement>(null);
+  /** El campo que debe recibir el foco cuando el formulario vuelva a mostrarse. */
+  const focusNext = useRef<Field | null>(null);
 
-  async function create(event: React.FormEvent) {
-    event.preventDefault();
+  // Al cambiar de paso el foco sigue a la persona: al resumen para que lo lea
+  // antes de crear, o al campo que tiene que corregir.
+  useEffect(() => {
+    if (checked) summary.current?.focus();
+    else if (focusNext.current) document.getElementById(`campana-nueva-${focusNext.current}`)?.focus();
+    focusNext.current = null;
+  }, [checked, errors]);
+
+  function showErrors(fields: Errors, message: string) {
+    focusNext.current = FIELD_ORDER.find((name) => fields[name]) ?? null;
+    setChecked(null);
+    setErrors(fields);
+    setFormError(message);
+  }
+
+  /** Crear una campaña no se puede deshacer: primero se muestra qué se va a crear. */
+  function review() {
+    setFormError(null);
+    const result = parseCampaignDraft(draft);
+    if (!result.ok) {
+      showErrors(result.errors, "Revisa los campos marcados.");
+      return;
+    }
+    setErrors({});
+    setChecked(result.draft);
+  }
+
+  function back() {
+    focusNext.current = "title";
+    setFormError(null);
+    setChecked(null);
+  }
+
+  async function create() {
     setSaving(true);
     setFormError(null);
-    try {
-      const response = await fetch("/api/fundacion/campanas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setErrors(body.fields ?? {});
-        setFormError(body.error ?? "No se pudo crear la campaña.");
-        return;
-      }
-      sileo.success({
-        title: "Campaña creada",
-        description: "Envíale el enlace a quien pone el aporte para que lo bloquee.",
-        duration: 8000,
-      });
-      onDone();
-    } catch {
-      setFormError("No se pudo crear la campaña. Revisa tu conexión y vuelve a intentar.");
-    } finally {
-      setSaving(false);
+    const reply = await panelRequest<Field>(
+      "/api/fundacion/campanas",
+      "POST",
+      draft,
+      "No se pudo crear la campaña.",
+    );
+    setSaving(false);
+    if (reply.expired) {
+      expire();
+      return;
     }
+    if (!reply.ok) {
+      const message = reply.error ?? "No se pudo crear la campaña.";
+      if (Object.keys(reply.fields).length > 0) showErrors(reply.fields, message);
+      else setFormError(message);
+      // Si falló a medio camino la campaña pudo quedar creada: la lista de abajo lo dice.
+      if (reply.status === 0 || reply.status >= 500) void refresh();
+      return;
+    }
+    sileo.success({
+      title: "Campaña creada",
+      description: "Envíale el enlace a quien pone el aporte para que lo deje en custodia.",
+      duration: 8000,
+    });
+    onDone();
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (checked) void create();
+    else review();
   }
 
   const field = (name: Field) => ({
@@ -105,7 +160,7 @@ function NewCampaignForm({ onDone, onCancel }: { onDone: () => void; onCancel: (
 
   return (
     <form
-      onSubmit={create}
+      onSubmit={submit}
       noValidate
       className="flex flex-col gap-5 rounded-3xl border-2 border-ink bg-card p-5 shadow-hard sm:p-8"
     >
@@ -115,52 +170,84 @@ function NewCampaignForm({ onDone, onCancel }: { onDone: () => void; onCancel: (
         </h3>
         <p className="max-w-[64ch] text-muted-foreground">
           Alguien se compromete a donar un monto si la comunidad junta otro antes de una fecha. Su
-          aporte queda bloqueado en un contrato hasta que se cumpla la meta.
+          aporte queda en custodia hasta que se cumpla la meta o venza el plazo.
         </p>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        {label("title", "Nombre de la campaña")}
-        <input type="text" maxLength={CAMPAIGN_TEXT_LIMITS.title} {...field("title")} />
-        {help("title", "Es el titular de la página de la campaña.", CAMPAIGN_TEXT_LIMITS.title)}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        {label("program", "Para qué es")}
-        <textarea rows={3} maxLength={CAMPAIGN_TEXT_LIMITS.program} {...field("program")} />
-        {help("program", "Una o dos frases sobre lo que se logra con estas donaciones.", CAMPAIGN_TEXT_LIMITS.program)}
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          {label("goalAmount", "Meta de la comunidad, en USDC")}
-          <input type="text" inputMode="decimal" {...field("goalAmount")} />
-          {help("goalAmount", "Lo que deben sumar las donaciones de la gente.")}
+      {checked ? (
+        <div
+          ref={summary}
+          tabIndex={-1}
+          role="group"
+          aria-labelledby="campana-nueva-resumen"
+          className={`flex flex-col gap-4 rounded-2xl border-2 border-ink bg-palette-2 p-4 sm:p-6 ${FOCUS}`}
+        >
+          <h4 id="campana-nueva-resumen" className="font-display text-xl leading-tight font-bold">
+            Revisa antes de crear «{checked.title}»
+          </h4>
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)]">
+            <dt>Meta de la comunidad</dt>
+            <dd className="font-semibold tabular-nums">{money(Number(checked.goalAmount))} USDC</dd>
+            <dt>Aporte de contrapartida</dt>
+            <dd className="font-semibold">
+              <span className="tabular-nums">{money(Number(checked.matchAmount))} USDC</span>, de{" "}
+              {checked.matchDonorName}
+            </dd>
+            <dt>Plazo</dt>
+            <dd className="font-semibold">{deadlineText(checked.deadline)}, hora de Colombia</dd>
+          </dl>
+          <p className="max-w-[64ch]">
+            Después de crearla, la meta, el aporte y el plazo no se pueden cambiar. El nombre y los
+            textos sí.
+          </p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          {label("matchAmount", "Aporte de contrapartida, en USDC")}
-          <input type="text" inputMode="decimal" {...field("matchAmount")} />
-          {help("matchAmount", "Lo que pone el donante si la meta se cumple.")}
-        </div>
-      </div>
+      ) : (
+        <>
+          <div className="flex flex-col gap-1.5">
+            {label("title", "Nombre de la campaña")}
+            <input type="text" maxLength={CAMPAIGN_TEXT_LIMITS.title} {...field("title")} />
+            {help("title", "Es el titular de la página de la campaña.", CAMPAIGN_TEXT_LIMITS.title)}
+          </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          {label("deadline", "Plazo, en hora de Colombia")}
-          <input type="datetime-local" {...field("deadline")} />
-          {help("deadline", "Hasta cuándo puede cumplirse la meta.")}
-        </div>
-        <div className="flex flex-col gap-1.5">
-          {label("matchDonorName", "Quién pone el aporte")}
-          <input type="text" maxLength={CAMPAIGN_TEXT_LIMITS.matchDonorName} {...field("matchDonorName")} />
-          {help("matchDonorName", "Como quiere aparecer. Puede ser «Un donante anónimo».", CAMPAIGN_TEXT_LIMITS.matchDonorName)}
-        </div>
-      </div>
+          <div className="flex flex-col gap-1.5">
+            {label("program", "Para qué es")}
+            <textarea rows={3} maxLength={CAMPAIGN_TEXT_LIMITS.program} {...field("program")} />
+            {help("program", "Una o dos frases sobre lo que se logra con estas donaciones.", CAMPAIGN_TEXT_LIMITS.program)}
+          </div>
 
-      <p className="max-w-[64ch] text-sm text-muted-foreground">
-        Al crearla se abre un contrato en Stellar para el aporte. La meta, el aporte y el plazo no
-        se pueden cambiar después: son la regla con la que la gente decide donar.
-      </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              {label("goalAmount", "Meta de la comunidad, en USDC")}
+              <input type="text" inputMode="decimal" {...field("goalAmount")} />
+              {help("goalAmount", "Lo que deben sumar las donaciones de la gente.")}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {label("matchAmount", "Aporte de contrapartida, en USDC")}
+              <input type="text" inputMode="decimal" {...field("matchAmount")} />
+              {help("matchAmount", "Lo que pone el donante si la meta se cumple.")}
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              {label("deadline", "Plazo, en hora de Colombia")}
+              <input type="datetime-local" {...field("deadline")} />
+              {help("deadline", "Hasta cuándo puede cumplirse la meta.")}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {label("matchDonorName", "Quién pone el aporte")}
+              <input type="text" maxLength={CAMPAIGN_TEXT_LIMITS.matchDonorName} {...field("matchDonorName")} />
+              {help("matchDonorName", "Como quiere aparecer. Puede ser «Un donante anónimo».", CAMPAIGN_TEXT_LIMITS.matchDonorName)}
+            </div>
+          </div>
+
+          <p className="max-w-[64ch] text-sm text-muted-foreground">
+            La meta, el aporte y el plazo no se pueden cambiar después de crear la campaña: son la
+            regla con la que la gente decide donar.
+          </p>
+        </>
+      )}
+
       {formError && (
         <p role="alert" className="font-semibold text-destructive">
           {formError}
@@ -168,14 +255,20 @@ function NewCampaignForm({ onDone, onCancel }: { onDone: () => void; onCancel: (
       )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={saving} className={BUTTON_INK}>
-          {saving ? "Creando el contrato…" : "Crear campaña"}
+          {!checked ? "Crear campaña" : saving ? "Abriendo la custodia…" : "Sí, crear la campaña"}
         </button>
-        <button type="button" onClick={onCancel} disabled={saving} className={BUTTON_OUTLINE}>
-          Cancelar
+        <button
+          type="button"
+          onClick={checked ? back : onCancel}
+          disabled={saving}
+          className={BUTTON_OUTLINE}
+        >
+          {checked ? "Volver" : "Cancelar"}
         </button>
         {saving && (
           <p role="status" className="text-muted-foreground">
-            Se está abriendo el contrato en Stellar. Tarda cerca de medio minuto.
+            Se está abriendo la custodia del aporte. Tarda cerca de medio minuto; no cierres esta
+            página.
           </p>
         )}
       </div>
@@ -190,14 +283,13 @@ function CampaignCard({
 }: {
   item: PanelCampaign;
   canExecute: boolean;
-  onChanged: () => void;
+  onChanged: () => void | Promise<void>;
 }) {
   const { campaign } = item;
-  const waiting = campaign.status === "open" && !campaign.matchLocked;
-  const status = waiting ? { text: "Esperando el aporte", color: "bg-palette-1" } : STATUS[campaign.status];
+  const status = campaignStatusTag(campaign);
 
   return (
-    <li className="flex flex-col gap-4">
+    <li id={campaignAnchor(campaign.id)} className="flex scroll-mt-28 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h3 className="flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-2xl leading-tight font-extrabold tracking-[-0.02em] sm:text-3xl">
           {campaign.title}
@@ -230,9 +322,15 @@ export function CampaignsManager({
 }: {
   campaigns: PanelCampaign[];
   canExecute: boolean;
-  onChanged: () => void;
+  onChanged: () => void | Promise<void>;
 }) {
   const [creating, setCreating] = useState(false);
+
+  // Quien llega desde un pendiente del resumen viene a una campaña en particular.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   const current = campaigns.filter((item) => !isOver(item));
   const past = campaigns.filter(isOver);
 
@@ -254,8 +352,11 @@ export function CampaignsManager({
 
       {current.length === 0 && !creating && (
         <p className="rounded-3xl border-2 border-dashed border-ink p-6 text-lg">
-          No hay ninguna campaña en curso. Las donaciones de siempre siguen llegando por las
-          necesidades de arriba.
+          No hay ninguna campaña en curso. Las donaciones de siempre siguen llegando por las{" "}
+          <Link href="/fundacion/necesidades" className={LINK}>
+            necesidades publicadas en el sitio
+          </Link>
+          .
         </p>
       )}
       {current.length > 0 && (
