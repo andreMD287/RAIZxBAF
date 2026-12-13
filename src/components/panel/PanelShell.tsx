@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { panelTodos } from "@/lib/panel/overview";
 import { BUTTON_INK, FOCUS } from "../ui";
 import { PanelContext } from "./PanelContext";
@@ -25,20 +25,27 @@ const NAV_LINK = `flex min-h-11 shrink-0 items-center justify-between gap-3 roun
 export function PanelShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { state, refresh } = usePanel();
-
-  // Si la sesión vence con el panel abierto, se vuelve a la entrada.
-  useEffect(() => {
-    if (state.kind === "signed_out") router.refresh();
-  }, [state.kind, router]);
+  const { state, refresh, expire } = usePanel();
+  /** Verdadero desde que la persona pide cerrar la sesión: ahí no hay que avisarle que venció. */
+  const [leaving, setLeaving] = useState(false);
 
   async function signOut() {
-    await fetch("/api/fundacion/sesion", { method: "DELETE" });
+    setLeaving(true);
+    try {
+      await fetch("/api/fundacion/sesion", { method: "DELETE" });
+    } catch {
+      // Sin conexión la sesión sigue abierta: el panel se queda como estaba.
+      setLeaving(false);
+      return;
+    }
     router.refresh();
   }
 
   const view = state.kind === "ready" ? state.view : null;
-  const data = useMemo(() => (view ? { view, refresh } : null), [view, refresh]);
+  const data = useMemo(() => (view ? { view, refresh, expire } : null), [view, refresh, expire]);
+  // La sesión dura unas horas. Si vence con el panel abierto se dice, en vez de
+  // devolver a la persona al inicio de sesión sin explicarle por qué.
+  const expired = state.kind === "signed_out" && !leaving;
   const pending = view ? panelTodos(view).length : 0;
 
   return (
@@ -47,7 +54,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className={PANEL_HEADER_LINK}>
           Ver el sitio
         </Link>
-        <button type="button" onClick={signOut} className={PANEL_HEADER_LINK}>
+        <button type="button" onClick={signOut} disabled={leaving} className={PANEL_HEADER_LINK}>
           Cerrar sesión
         </button>
       </PanelHeader>
@@ -79,7 +86,23 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <main className="flex min-w-0 flex-col gap-10 py-8 sm:gap-12 lg:py-10">
-          {state.kind === "error" ? (
+          {expired ? (
+            <div
+              role="alert"
+              className="flex max-w-xl flex-col items-start gap-4 rounded-3xl border-2 border-ink bg-palette-2 p-6 shadow-hard sm:p-8"
+            >
+              <h1 className="font-display text-3xl leading-none font-extrabold tracking-[-0.03em] sm:text-4xl">
+                Tu sesión venció
+              </h1>
+              <p className="text-lg">
+                Inicia sesión de nuevo para seguir. Por seguridad, la sesión del panel se cierra
+                sola después de unas horas; lo que ya guardaste sigue igual.
+              </p>
+              <button type="button" autoFocus onClick={() => router.refresh()} className={BUTTON_INK}>
+                Iniciar sesión
+              </button>
+            </div>
+          ) : state.kind === "error" ? (
             <div className="flex flex-col items-start gap-4">
               <p role="alert" className="font-display text-xl font-semibold text-destructive">
                 {state.message}
@@ -93,7 +116,7 @@ export function PanelShell({ children }: { children: React.ReactNode }) {
           ) : (
             <>
               <p role="status" className="font-display text-xl font-bold">
-                Leyendo la cuenta de la fundación en la red…
+                {leaving ? "Cerrando la sesión…" : "Cargando el panel…"}
               </p>
               <div aria-hidden="true" className="h-96 animate-pulse rounded-[2rem] border-2 border-ink/20 bg-muted" />
             </>

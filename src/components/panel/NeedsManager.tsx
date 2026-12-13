@@ -6,6 +6,8 @@ import { money } from "@/lib/campaign/format";
 import { NEED_LIMITS, type NeedErrors } from "@/lib/needs/rules";
 import { GENERAL_ID, type NeedView } from "@/lib/needs/types";
 import { BUTTON_INK, BUTTON_OUTLINE, FOCUS } from "../ui";
+import { usePanelView } from "./PanelContext";
+import { panelRequest } from "./request";
 
 /**
  * Las necesidades para las que la fundación pide donaciones: crearlas,
@@ -23,15 +25,13 @@ const INPUT = `w-full rounded-xl border-2 bg-card px-3.5 py-2.5 text-base ${FOCU
 /** Un color por necesidad, los mismos que ve el público en el inicio. */
 const COLORS = ["bg-palette-5", "bg-palette-1", "bg-palette-3", "bg-palette-4"];
 
-async function send(method: "POST" | "PATCH", body: unknown) {
-  const response = await fetch("/api/fundacion/necesidades", {
+const send = (method: "POST" | "PATCH", body: unknown) =>
+  panelRequest<keyof NeedErrors>(
+    "/api/fundacion/necesidades",
     method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await response.json().catch(() => ({}));
-  return { ok: response.ok, data: data as { error?: string; fields?: NeedErrors } };
-}
+    body,
+    "No se pudieron guardar los cambios.",
+  );
 
 function NeedForm({
   editing,
@@ -55,31 +55,31 @@ function NeedForm({
   const [errors, setErrors] = useState<NeedErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { expire } = usePanelView();
   const prefix = editing ? `necesidad-${editing.id}` : "necesidad-nueva";
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     setFormError(null);
-    try {
-      const result = editing
-        ? await send("PATCH", { id: editing.id, ...draft })
-        : await send("POST", draft);
-      if (!result.ok) {
-        setErrors(result.data.fields ?? {});
-        setFormError(result.data.error ?? "No se pudieron guardar los cambios.");
-        return;
-      }
-      sileo.success({
-        title: editing ? "Cambios guardados" : "Necesidad creada",
-        description: "Ya se ve en el sitio público.",
-      });
-      onDone();
-    } catch {
-      setFormError("No se pudieron guardar los cambios. Revisa tu conexión y vuelve a intentar.");
-    } finally {
-      setSaving(false);
+    const reply = editing
+      ? await send("PATCH", { id: editing.id, ...draft })
+      : await send("POST", draft);
+    setSaving(false);
+    if (reply.expired) {
+      expire();
+      return;
     }
+    if (!reply.ok) {
+      setErrors(reply.fields);
+      setFormError(reply.error);
+      return;
+    }
+    sileo.success({
+      title: editing ? "Cambios guardados" : "Necesidad creada",
+      description: "Ya se ve en el sitio público.",
+    });
+    onDone();
   }
 
   const field = (name: keyof Draft) => ({
@@ -162,25 +162,27 @@ export function NeedsManager({ needs, onChanged }: { needs: NeedView[]; onChange
   /** Qué formulario está abierto: "new", el identificador de una necesidad o ninguno. */
   const [open, setOpen] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
+  const { expire } = usePanelView();
 
   async function toggle(need: NeedView) {
     setToggling(need.id);
-    try {
-      const result = await send("PATCH", { id: need.id, active: !need.active });
-      if (!result.ok) {
-        sileo.error({ title: "No se pudo cambiar", description: result.data.error ?? "Vuelve a intentar." });
-        return;
-      }
-      sileo.success({
-        title: need.active ? "Necesidad en pausa" : "Necesidad reactivada",
-        description: need.active
-          ? "Ya no aparece en el sitio. Lo recibido se sigue mostrando en transparencia."
-          : "Vuelve a aparecer en el sitio para recibir donaciones.",
-      });
-      onChanged();
-    } finally {
-      setToggling(null);
+    const reply = await send("PATCH", { id: need.id, active: !need.active });
+    setToggling(null);
+    if (reply.expired) {
+      expire();
+      return;
     }
+    if (!reply.ok) {
+      sileo.error({ title: "No se pudo cambiar", description: reply.error ?? "Vuelve a intentar." });
+      return;
+    }
+    sileo.success({
+      title: need.active ? "Necesidad en pausa" : "Necesidad reactivada",
+      description: need.active
+        ? "Ya no aparece en el sitio. Lo recibido se sigue mostrando en transparencia."
+        : "Vuelve a aparecer en el sitio para recibir donaciones.",
+    });
+    onChanged();
   }
 
   const done = () => {
@@ -231,7 +233,7 @@ export function NeedsManager({ needs, onChanged }: { needs: NeedView[]; onChange
               </p>
               {general ? (
                 <p className="max-w-[22ch] shrink-0 text-sm text-muted-foreground">
-                  Siempre disponible: es lo que llega sin destino.
+                  Siempre disponible: es lo que la gente dona sin elegir una necesidad.
                 </p>
               ) : (
                 <div className="flex shrink-0 flex-wrap gap-2">

@@ -10,6 +10,8 @@ import {
 } from "@/lib/campaign/edit";
 import type { Campaign } from "@/lib/campaign/types";
 import { BUTTON_INK, BUTTON_OUTLINE, FOCUS } from "../ui";
+import { usePanelView } from "./PanelContext";
+import { panelRequest } from "./request";
 
 const FIELDS: { name: CampaignTextField; label: string; help: string; long?: boolean }[] = [
   {
@@ -40,6 +42,7 @@ export function CampaignTextsForm({
   campaign: Campaign;
   onSaved: () => void;
 }) {
+  const { expire } = usePanelView();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<CampaignTexts>({
     title: campaign.title,
@@ -65,27 +68,25 @@ export function CampaignTextsForm({
     event.preventDefault();
     setSaving(true);
     setFormError(null);
-    try {
-      const response = await fetch("/api/fundacion/campana", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: campaign.id, ...values }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setErrors(body.fields ?? {});
-        setFormError(body.error ?? "No se pudieron guardar los cambios.");
-        return;
-      }
-      setErrors({});
-      setOpen(false);
-      sileo.success({ title: "Cambios guardados", description: "Ya se ven en el sitio público." });
-      onSaved();
-    } catch {
-      setFormError("No se pudieron guardar los cambios. Revisa tu conexión y vuelve a intentar.");
-    } finally {
-      setSaving(false);
+    const reply = await panelRequest<CampaignTextField>(
+      "/api/fundacion/campana",
+      "PATCH",
+      { id: campaign.id, ...values },
+      "No se pudieron guardar los cambios.",
+    );
+    setSaving(false);
+    if (reply.expired) {
+      expire();
+      return;
     }
+    setErrors(reply.fields);
+    if (!reply.ok) {
+      setFormError(reply.error);
+      return;
+    }
+    setOpen(false);
+    sileo.success({ title: "Cambios guardados", description: "Ya se ven en el sitio público." });
+    onSaved();
   }
 
   if (!open) {
@@ -138,7 +139,7 @@ export function CampaignTextsForm({
       })}
       <p className="max-w-[62ch] text-sm text-muted-foreground">
         La meta, el plazo y el monto del aporte no se pueden cambiar: son la regla con la que la
-        gente decidió donar y están escritos en el contrato.
+        gente decidió donar.
       </p>
       {formError && (
         <p role="alert" className="font-medium text-destructive">
