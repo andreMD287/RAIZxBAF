@@ -10,6 +10,15 @@ import type { WalletStatus } from "@/lib/stellar/wallet-status";
  */
 export function useWalletStatus(address: string | null, enabled: boolean): WalletStatus | null {
   const [read, setRead] = useState<{ address: string; status: WalletStatus } | null>(null);
+  /** Cambia cuando la persona vuelve a la pestaña: pudo haber preparado su billetera mientras tanto. */
+  const [visit, setVisit] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const onFocus = () => setVisit((count) => count + 1);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [enabled]);
 
   useEffect(() => {
     if (!address || !enabled) return;
@@ -23,7 +32,7 @@ export function useWalletStatus(address: string | null, enabled: boolean): Walle
     return () => {
       active = false;
     };
-  }, [address, enabled]);
+  }, [address, enabled, visit]);
 
   // Lo leído para otra billetera no vale para la que está conectada ahora.
   return read && read.address === address ? read.status : null;

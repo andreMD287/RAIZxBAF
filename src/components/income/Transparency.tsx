@@ -60,6 +60,12 @@ export function Transparency() {
           <Figure label="Otros ingresos" value={summary.fromOther} unit={asset} />
         )}
       </dl>
+      {summary.fromOther > 0 && (
+        <p className="-mt-4 max-w-[70ch] text-muted-foreground sm:-mt-8">
+          «Otros ingresos» es lo que llegó a la cuenta sin venir de una donación hecha desde este
+          sitio.
+        </p>
+      )}
 
       <section className="flex flex-col gap-5" aria-labelledby="ingresos-titulo">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
@@ -67,7 +73,7 @@ export function Transparency() {
             Ingresos, uno por uno
           </h2>
           <a className={LINK} href={income.foundationUrl} target="_blank" rel="noreferrer">
-            Ver la cuenta de la fundación en la red
+            Ver la cuenta de la fundación en el explorador público
             <ExternalIcon />
           </a>
         </div>

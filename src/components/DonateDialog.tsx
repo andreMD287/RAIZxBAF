@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { money, shortAddress } from "@/lib/campaign/format";
+import { approxCop, formatCop } from "@/lib/rates/cop";
 import { signWithWallet } from "@/lib/wallet/kit";
 import { BUTTON_ACCENT, BUTTON_OUTLINE, FOCUS, LINK } from "./ui";
+import { useCopRate } from "./useCopRate";
 import { useWalletStatus } from "./wallet/useWalletStatus";
 
 export interface DonationReceipt {
@@ -35,6 +37,8 @@ export interface DonateDialogProps {
   targets: DonationTarget[];
   /** La opción que llega marcada. */
   initialTarget: string;
+  /** El monto con el que abre, si quien lo abrió ya eligió uno. */
+  initialAmount?: number;
   onClose: () => void;
   /** Abre el selector de billeteras; el diálogo se esconde mientras tanto. */
   onConnect: () => void;
@@ -78,13 +82,14 @@ export function DonateDialog(props: DonateDialogProps) {
     asset,
     targets,
     initialTarget,
+    initialAmount,
     onClose,
     onConnect,
     onChangeWallet,
     onDonated,
   } = props;
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [amount, setAmount] = useState("10");
+  const [amount, setAmount] = useState(initialAmount ? String(initialAmount) : "10");
   const [chosen, setChosen] = useState(initialTarget);
   const [step, setStep] = useState<Step>("form");
   /** El monto está mal escrito: se dice junto al campo. */
@@ -94,6 +99,8 @@ export function DonateDialog(props: DonateDialogProps) {
   /** La donación ya hecha: el diálogo pasa a dar las gracias. */
   const [receipt, setReceipt] = useState<DonationReceipt | null>(null);
   const status = useWalletStatus(walletAddress, open && !receipt);
+  /** Quien dona piensa en pesos: se muestra el equivalente aproximado del monto. */
+  const copRate = useCopRate();
   const amountId = useId();
   const errorId = useId();
   const busy = step !== "form";
@@ -316,6 +323,15 @@ export function DonateDialog(props: DonateDialogProps) {
                 </button>
               ))}
             </div>
+            {copRate !== null && Number.isFinite(typed) && typed > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Son cerca de{" "}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {formatCop(approxCop(typed, copRate))}
+                </span>{" "}
+                pesos colombianos, con la TRM de hoy.
+              </p>
+            )}
           </fieldset>
 
           {walletAddress ? (
@@ -368,7 +384,12 @@ export function DonateDialog(props: DonateDialogProps) {
 
           {error && (
             <p role="alert" className="rounded-xl border-2 border-destructive px-4 py-3 font-semibold text-destructive">
-              {error}
+              {error}{" "}
+              {error.includes("Cómo donar") && (
+                <Link href="/como-donar" onClick={onClose} className={LINK}>
+                  Abrir «Cómo donar»
+                </Link>
+              )}
             </p>
           )}
 

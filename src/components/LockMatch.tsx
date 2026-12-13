@@ -24,7 +24,7 @@ type Step = "idle" | "preparing" | "signing" | "sending";
 const STEP_TEXT: Record<Exclude<Step, "idle">, string> = {
   preparing: "Preparando el bloqueo…",
   signing: "Confirma en tu billetera…",
-  sending: "Registrando en Stellar, tarda cerca de medio minuto…",
+  sending: "Registrando tu aporte, tarda cerca de medio minuto…",
 };
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
@@ -43,13 +43,13 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 function Terms({ campaign }: { campaign: Campaign }) {
   const { asset, matchAmount, goalAmount, deadline } = campaign;
   const rows = [
-    { term: "Tu aporte", detail: `${money(matchAmount)} ${asset}, que quedan retenidos en un contrato de Stellar.` },
+    { term: "Tu aporte", detail: `${money(matchAmount)} ${asset}, que quedan en custodia: nadie los puede mover por fuera de esta regla.` },
     { term: "La meta", detail: `Que antes del ${dateTime(deadline)} la comunidad done ${money(goalAmount)} ${asset} a la fundación.` },
     {
       term: "Si se cumple",
-      detail: `El contrato entrega tu aporte a la fundación: recibe ${money(netOfEscrowFee(matchAmount))} ${asset}, porque el contrato cobra ${ESCROW_FEE_LABEL} de comisión.`,
+      detail: `Tu aporte se entrega solo a la fundación: recibe ${money(netOfEscrowFee(matchAmount))} ${asset}, porque la custodia cobra ${ESCROW_FEE_LABEL} de comisión.`,
     },
-    { term: "Si no se cumple", detail: "Tu aporte vuelve completo a la billetera con la que lo bloqueaste." },
+    { term: "Si no se cumple", detail: "Al vencer el plazo, tu aporte se devuelve completo a la billetera con la que lo pusiste." },
   ];
   return (
     <dl className="flex flex-col divide-y-2 divide-ink overflow-hidden rounded-3xl border-2 border-ink bg-card shadow-hard">
@@ -124,7 +124,9 @@ export function LockMatch() {
       try {
         signedXdr = await signWithWallet(prepared.xdr, address);
       } catch {
-        throw new Error("No se confirmó en tu billetera. Puedes intentarlo de nuevo.");
+        throw new Error(
+          "No se confirmó en tu billetera. Si no lo cancelaste tú, revisa que esté desbloqueada y en la misma cuenta, y vuelve a intentar.",
+        );
       }
 
       setStep("sending");
@@ -153,7 +155,7 @@ export function LockMatch() {
         }
       >
         {locked
-          ? `Los ${money(campaign.matchAmount)} ${campaign.asset} están retenidos en el contrato. Desde ya la comunidad puede donar para cumplir la meta.`
+          ? `Los ${money(campaign.matchAmount)} ${campaign.asset} están en custodia. Desde ya la comunidad puede donar para cumplir la meta.`
           : `${campaign.foundationName} te invita a poner la contrapartida de esta campaña: ${campaign.program}`}
       </PageIntro>
 
@@ -180,8 +182,8 @@ export function LockMatch() {
         <div className="flex flex-col items-start gap-4 rounded-[2.5rem] border-2 border-ink bg-palette-4 p-6 shadow-hard-lg sm:p-10">
           <p className="max-w-[56ch] text-lg">
             Necesitas una billetera de Stellar con {money(campaign.matchAmount)} {campaign.asset}.
-            Al confirmar, ese monto sale de tu billetera y queda en el contrato; nadie lo puede
-            mover por fuera de la regla de arriba.
+            Al confirmar, ese monto sale de tu billetera y queda en custodia; nadie, tampoco la
+            fundación, lo puede mover por fuera de la regla de arriba.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" onClick={lock} disabled={busy || wallet.connecting} className={BUTTON_ACCENT}>
@@ -206,7 +208,12 @@ export function LockMatch() {
           )}
           {error && (
             <p role="alert" className="rounded-xl border-2 border-destructive bg-card px-4 py-2.5 font-semibold text-destructive">
-              {error}
+              {error}{" "}
+              {error.includes("Cómo donar") && (
+                <Link href="/como-donar" className={LINK}>
+                  Abrir «Cómo donar»
+                </Link>
+              )}
             </p>
           )}
           <p className="text-sm">
