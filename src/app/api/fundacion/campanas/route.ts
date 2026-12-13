@@ -1,4 +1,5 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
+import { assertStoreWritable } from "@/lib/campaign/config";
 import { parseCampaignDraft } from "@/lib/campaign/create";
 import {
   CampaignBeingCreatedError,
@@ -6,6 +7,7 @@ import {
   launchCampaign,
 } from "@/lib/campaign/launch";
 import { loadCampaign } from "@/lib/campaign/load";
+import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
 import { verifierKeysFromEnv } from "@/lib/panel/keys";
 
 /**
@@ -23,6 +25,8 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    // Antes de abrir el contrato: si no se va a poder guardar, no se crea nada en la red.
+    assertStoreWritable();
     const keys = verifierKeysFromEnv();
     if (!keys) {
       return Response.json(
@@ -41,6 +45,8 @@ export async function POST(request: Request) {
       if (error instanceof FoundationUnknownError) {
         return Response.json({ error: error.message }, { status: 503 });
       }
+      const readOnly = storeReadOnlyResponse(error);
+      if (readOnly) return readOnly;
       console.error(error);
       return Response.json(
         {
@@ -56,6 +62,8 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    const readOnly = storeReadOnlyResponse(error);
+    if (readOnly) return readOnly;
     console.error(error);
     return Response.json({ error: "No se pudo crear la campaña." }, { status: 500 });
   }

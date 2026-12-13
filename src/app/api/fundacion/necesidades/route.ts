@@ -1,11 +1,14 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { addNeed, NeedNotFoundError, readNeeds, updateNeed } from "@/lib/campaign/config";
+import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
 import { newNeed, parseNeedChange, parseNeedInput, type NeedErrors } from "@/lib/needs/rules";
 
 const invalid = (fields: NeedErrors) =>
   Response.json({ error: "Revisa los campos marcados.", fields }, { status: 400 });
 
 const failed = (error: unknown) => {
+  const readOnly = storeReadOnlyResponse(error);
+  if (readOnly) return readOnly;
   console.error(error);
   return Response.json({ error: "No se pudieron guardar los cambios." }, { status: 500 });
 };

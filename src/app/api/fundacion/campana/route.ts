@@ -1,5 +1,6 @@
 import { foundationSession, notSignedIn } from "@/lib/auth/server";
 import { CampaignNotFoundError, readCampaignConfig, updateCampaign } from "@/lib/campaign/config";
+import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
 import { parseCampaignTexts, withCampaignTexts } from "@/lib/campaign/edit";
 
 /**
@@ -26,6 +27,8 @@ export async function PATCH(request: Request) {
     if (error instanceof CampaignNotFoundError) {
       return Response.json({ error: error.message }, { status: 404 });
     }
+    const readOnly = storeReadOnlyResponse(error);
+    if (readOnly) return readOnly;
     console.error(error);
     return Response.json({ error: "No se pudieron guardar los cambios." }, { status: 500 });
   }

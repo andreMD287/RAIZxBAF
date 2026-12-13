@@ -1,4 +1,6 @@
 import { loadCampaign } from "@/lib/campaign/load";
+import { assertStoreWritable } from "@/lib/campaign/config";
+import { storeReadOnlyResponse } from "@/lib/campaign/store-http";
 import {
   lockErrorResponse,
   lockSecretsFromEnv,
@@ -14,6 +16,8 @@ import { submitLock } from "@/lib/match/lock";
  */
 export async function POST(request: Request) {
   try {
+    // Sin dónde anotar el bloqueo no se toca el dinero de nadie.
+    assertStoreWritable();
     const body = await request.json().catch(() => null);
     const secrets = lockSecretsFromEnv();
     if (!secrets) return missingLockSecrets();
@@ -28,6 +32,6 @@ export async function POST(request: Request) {
       campaign: await loadCampaign(new Date(), locked.config.id),
     });
   } catch (error) {
-    return lockErrorResponse(error);
+    return storeReadOnlyResponse(error) ?? lockErrorResponse(error);
   }
 }
