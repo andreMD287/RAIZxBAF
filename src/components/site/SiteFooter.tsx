@@ -8,7 +8,7 @@ const FOOTER_LINK = `inline-flex min-h-11 items-center rounded-sm font-semibold 
 
 const WORD_COLORS = ["text-palette-1", "text-palette-2", "text-palette-5", "text-palette-3"];
 
-/** Pie de las páginas públicas: de dónde salen los datos y la entrada de la fundación. */
+/** Pie de las páginas públicas: de dónde salen los datos y, en pequeño, la entrada del equipo. */
 export function SiteFooter() {
   return (
     <footer className="mt-auto overflow-x-clip border-t-2 border-ink bg-ink text-on-ink">
@@ -36,10 +36,18 @@ export function SiteFooter() {
           <Link href="/mis-donaciones" className={FOOTER_LINK}>
             Mis donaciones
           </Link>
-          <Link href="/fundacion" className={FOOTER_LINK}>
-            Soy la fundación
-          </Link>
         </nav>
+      </div>
+
+      {/* La entrada del equipo va aparte y en pequeño: quien dona no la necesita. */}
+      <div className={`${PAGE} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t-2 border-on-ink/15 py-3 text-sm text-on-ink-muted`}>
+        <p>Hecho para {foundation.name}.</p>
+        <Link
+          href="/fundacion"
+          className={`inline-flex min-h-11 items-center rounded-sm underline decoration-on-ink/30 underline-offset-4 transition-colors duration-150 hover:text-on-ink ${FOCUS} focus-visible:outline-palette-2`}
+        >
+          Acceso del equipo
+        </Link>
       </div>
 
       {/* El nombre de la fundación, enorme, corriendo al fondo de la página. */}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { foundation } from "@/content/foundation";
 import { BUTTON_ACCENT_SM, FOCUS, PAGE } from "../ui";
 import { Logo } from "./Logo";
@@ -50,9 +50,28 @@ function CurrentSections() {
   return <Sections current={usePathname()} />;
 }
 
+/** Verdadero si en este navegador hay una sesión abierta de la fundación. */
+function useTeamSession(): boolean {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/fundacion/sesion", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (alive && body?.signedIn === true) setSignedIn(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return signedIn;
+}
+
 /** Encabezado de las páginas públicas: quién es la fundación, a dónde ir y cómo donar. */
 export function SiteHeader() {
   const { donate, donateBusy } = useSite();
+  const teamSignedIn = useTeamSession();
 
   return (
     <header className="sticky top-0 z-20 border-b-2 border-ink bg-background">
@@ -74,9 +93,12 @@ export function SiteHeader() {
           </Suspense>
         </nav>
 
-        <Link href="/fundacion" className={`${NAV_LINK} ${NAV_IDLE} hidden lg:inline-flex`}>
-          Soy la fundación
-        </Link>
+        {/* Solo quien ya entró como fundación ve el camino de vuelta a su panel. */}
+        {teamSignedIn && (
+          <Link href="/fundacion" className={`${NAV_LINK} ${NAV_IDLE} hidden border-ink bg-card sm:inline-flex`}>
+            Ir al panel
+          </Link>
+        )}
         <button type="button" onClick={() => donate()} disabled={donateBusy} className={BUTTON_ACCENT_SM}>
           Donar
         </button>

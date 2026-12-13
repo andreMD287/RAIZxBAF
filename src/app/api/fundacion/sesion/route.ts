@@ -1,6 +1,15 @@
 import { SignInError, verifySignInChallenge } from "@/lib/auth/challenge";
-import { closeSession, openSession, serverKeypair } from "@/lib/auth/server";
+import { closeSession, foundationSession, openSession, serverKeypair } from "@/lib/auth/server";
 import { readCampaignConfig } from "@/lib/campaign/config";
+
+/** Dice si en este navegador hay una sesión abierta de la fundación, sin revelar nada más. */
+export async function GET() {
+  try {
+    return Response.json({ signedIn: (await foundationSession()) !== null });
+  } catch {
+    return Response.json({ signedIn: false });
+  }
+}
 
 /** Paso 2 de entrar al panel: comprueba la firma del reto y abre la sesión. */
 export async function POST(request: Request) {
