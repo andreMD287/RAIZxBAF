@@ -17,7 +17,8 @@
     "campaign:smoke": "tsx scripts/smoke-campaign.ts",
     "escrow:smoke": "tsx scripts/smoke-escrow.ts",
     "panel:smoke": "tsx scripts/smoke-panel.ts",
-    "needs:smoke": "tsx scripts/smoke-needs.ts"
+    "needs:smoke": "tsx scripts/smoke-needs.ts",
+    "store:push": "tsx scripts/push-store.ts"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
