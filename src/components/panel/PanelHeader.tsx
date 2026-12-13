@@ -28,7 +28,7 @@ export function PanelHeader({ children }: { children?: React.ReactNode }) {
             href="/fundacion"
             className={`mr-auto inline-flex min-h-11 items-center gap-2.5 rounded-full font-display text-lg font-extrabold tracking-tight ${FOCUS}`}
           >
-            <Logo className="size-9" />
+            <Logo className="size-11" />
             {foundation.shortName}
             <span className="-rotate-3 rounded-lg border-2 border-ink bg-palette-3 px-2 py-0.5 font-sans text-sm font-bold tracking-normal shadow-hard-sm">
               Panel

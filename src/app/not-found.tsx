@@ -18,7 +18,7 @@ export default function NotFound() {
             href="/"
             className={`inline-flex min-h-11 items-center gap-2.5 rounded-sm font-display text-xl font-extrabold tracking-tight ${FOCUS}`}
           >
-            <Logo className="size-9" />
+            <Logo className="size-11" />
             {foundation.shortName}
           </Link>
         </div>

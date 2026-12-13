@@ -1,24 +1,38 @@
-/** Marca de la fundación: una semilla que brota, con los colores de la paleta. */
+import Image from "next/image";
+import emblem from "@/assets/emblema-fundacion.png";
+import fullLogo from "@/assets/logo-fundacion.png";
+
+/**
+ * Marca de la fundación en pequeño: el emblema de su logo oficial (el árbol y
+ * el sol), sin el texto, que a este tamaño no se alcanza a leer. Va siempre
+ * junto al nombre escrito, por eso no lleva texto alternativo.
+ */
 export function Logo({
   className = "size-8",
   tone = "dark",
 }: {
   className?: string;
-  /** "light" para ponerla sobre el fondo oscuro. */
+  /** "light" para ponerla sobre el fondo oscuro: el emblema va en un círculo claro. */
   tone?: "dark" | "light";
 }) {
-  const light = tone === "light";
+  if (tone === "light") {
+    return (
+      <span aria-hidden="true" className={`grid shrink-0 place-items-center rounded-full bg-background p-1 ${className}`}>
+        <Image src={emblem} alt="" sizes="96px" className="size-full object-contain" />
+      </span>
+    );
+  }
+  return <Image src={emblem} alt="" aria-hidden="true" sizes="96px" className={`shrink-0 object-contain ${className}`} />;
+}
+
+/** El logo oficial completo, con el nombre de la fundación. */
+export function FoundationLogo({ className = "w-40" }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className={`shrink-0 ${className}`}>
-      <circle cx="16" cy="16" r="16" className={light ? "fill-palette-2" : "fill-ink"} />
-      <path
-        d="M16 25V13"
-        className={light ? "stroke-ink" : "stroke-palette-4"}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path d="M16 16c-5.2 0-7.5-2.6-7.5-6.4 4.6 0 7.5 2 7.5 6.4Z" className="fill-palette-5" />
-      <path d="M16 13.4c0-4.2 2.6-6.4 7-6.4 0 4-2.2 6.4-7 6.4Z" className="fill-palette-1" />
-    </svg>
+    <Image
+      src={fullLogo}
+      alt="Logo de la Fundación Semillas de Amor La Calera"
+      sizes="(min-width: 640px) 208px, 160px"
+      className={`h-auto ${className}`}
+    />
   );
 }

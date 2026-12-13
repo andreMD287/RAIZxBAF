@@ -7,6 +7,7 @@ import { Sticker } from "@/components/motion/Sticker";
 import { DonateButton } from "@/components/site/DonateButton";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
 import { ImpactTiers } from "@/components/site/ImpactTiers";
+import { FoundationLogo } from "@/components/site/Logo";
 import { NeedsBoard } from "@/components/site/NeedsBoard";
 import { Sprout } from "@/components/site/Sprout";
 import { BUTTON_OUTLINE_LG, H1, H2, LINK, PAGE } from "@/components/ui";
@@ -281,9 +282,12 @@ export default function Home() {
             ))}
           </dl>
           <div className="flex flex-col gap-5 rounded-3xl border-2 border-ink bg-card p-6 shadow-hard sm:p-8">
-            <p className="font-display text-2xl leading-tight font-extrabold tracking-[-0.02em]">
-              {foundation.legalName}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <FoundationLogo className="w-28 sm:w-32" />
+              <p className="min-w-[10ch] flex-1 font-display text-2xl leading-tight font-extrabold tracking-[-0.02em]">
+                {foundation.legalName}
+              </p>
+            </div>
             <dl className="flex flex-col gap-4">
               <div>
                 <dt className="text-sm font-semibold text-muted-foreground">NIT</dt>

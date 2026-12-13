@@ -80,7 +80,7 @@ export function SiteHeader() {
           href="/"
           className={`group mr-auto inline-flex min-h-11 items-center gap-2.5 rounded-full font-display text-lg font-extrabold tracking-tight ${FOCUS}`}
         >
-          <Logo className="size-9 transition-transform duration-300 ease-out group-hover:-rotate-12 group-hover:scale-110" />
+          <Logo className="size-11 transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110" />
           {foundation.shortName}
         </Link>
 
