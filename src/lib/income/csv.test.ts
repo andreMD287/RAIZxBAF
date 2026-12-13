@@ -53,7 +53,7 @@ test("una donación para una necesidad muestra la necesidad como destino", () =>
 test("una donación general se distingue y no tiene destino", () => {
   const general = item({ kind: "general", campaignId: null, campaignTitle: null });
   const [, row] = lines(incomeCsv({ asset: "USDC", items: [general] }));
-  assert.equal(row.split(";")[2], "Donación general");
+  assert.equal(row.split(";")[2], "Donde más se necesite");
   assert.equal(row.split(";")[3], "");
 });
 

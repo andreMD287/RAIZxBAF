@@ -19,6 +19,15 @@ export interface PanelTodo {
 const CAMPAIGNS = "/fundacion/campanas";
 const NEEDS = "/fundacion/necesidades";
 
+/** El `id` de la tarjeta de una campaña en la sección de campañas, para llegar directo a ella. */
+export function campaignAnchor(id: string): string {
+  return `campana-${id}`;
+}
+
+const campaignHref = (id: string) => `${CAMPAIGNS}#${campaignAnchor(id)}`;
+/** El pendiente lleva a la campaña; lo que haya que hacer se hace allá. */
+const GO_TO_CAMPAIGN = "Ir a la campaña";
+
 export function panelTodos(view: Pick<PanelView, "campaigns" | "needs" | "canExecute">): PanelTodo[] {
   const todos: PanelTodo[] = [];
 
@@ -27,25 +36,27 @@ export function panelTodos(view: Pick<PanelView, "campaigns" | "needs" | "canExe
       todos.push({
         key: `entregar-${campaign.id}`,
         title: `${campaign.title} cumplió su meta`,
-        detail: "Pide la entrega del aporte de contrapartida a la cuenta de la fundación.",
-        href: CAMPAIGNS,
-        cta: "Pedir la entrega",
+        detail:
+          "El aporte de contrapartida se entrega solo a la cuenta de la fundación en unos minutos. Si no llega, puedes pedir la entrega desde la campaña.",
+        href: campaignHref(campaign.id),
+        cta: GO_TO_CAMPAIGN,
       });
     } else if (nextAction === "refund") {
       todos.push({
         key: `devolver-${campaign.id}`,
         title: `${campaign.title} venció sin cumplir la meta`,
-        detail: "Devuelve el aporte a quien lo comprometió para cerrar la campaña.",
-        href: CAMPAIGNS,
-        cta: "Devolver el aporte",
+        detail:
+          "El aporte se devuelve solo a quien lo comprometió en unos minutos. Si no pasa, puedes pedir la devolución desde la campaña.",
+        href: campaignHref(campaign.id),
+        cta: GO_TO_CAMPAIGN,
       });
     } else if (campaign.status === "open" && !campaign.matchLocked) {
       todos.push({
         key: `bloquear-${campaign.id}`,
-        title: `${campaign.title} espera su aporte`,
-        detail: `Envíale a ${campaign.matchDonorName} el enlace para que lo bloquee. Hasta entonces no recibe donaciones.`,
-        href: CAMPAIGNS,
-        cta: "Copiar el enlace",
+        title: `${campaign.title} está esperando el aporte`,
+        detail: `Envíale a ${campaign.matchDonorName} el enlace para que deje su aporte en custodia. Hasta entonces la campaña no recibe donaciones.`,
+        href: campaignHref(campaign.id),
+        cta: GO_TO_CAMPAIGN,
       });
     }
   }
@@ -64,8 +75,8 @@ export function panelTodos(view: Pick<PanelView, "campaigns" | "needs" | "canExe
   if (moves && !view.canExecute) {
     todos.push({
       key: "sin-llaves",
-      title: "El sitio no puede mover aportes todavía",
-      detail: "Faltan las llaves del servidor que piden la entrega o la devolución al contrato.",
+      title: "Por ahora no se puede entregar ni devolver aportes",
+      detail: "El sitio no está listo para mover aportes. Escríbele a quien lo administra.",
       href: CAMPAIGNS,
       cta: "Ver las campañas",
     });
@@ -110,6 +121,17 @@ export function dailyTotals(
     total.count += 1;
   }
   return totals;
+}
+
+/** Los meses en que hubo ingresos, en hora de Colombia, como "2026-12" y del más reciente al más antiguo. */
+export function incomeMonths(items: Pick<IncomeItem, "at">[]): string[] {
+  const months = new Set(items.map((item) => monthOf(item.at)));
+  return [...months].sort().reverse();
+}
+
+/** El mes de un ingreso en hora de Colombia, como "2026-12". */
+export function monthOf(at: string): string {
+  return bogotaDay(new Date(at)).slice(0, 7);
 }
 
 /** Lo recibido desde un instante, inclusive. */

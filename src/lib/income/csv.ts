@@ -11,7 +11,7 @@ const ORIGIN: Record<IncomeItem["kind"], string> = {
   campaign: "Donación a campaña",
   match: "Aporte de contrapartida",
   need: "Donación a necesidad",
-  general: "Donación general",
+  general: "Donde más se necesite",
   other: "Otro ingreso",
 };
 
