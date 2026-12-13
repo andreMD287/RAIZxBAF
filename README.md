@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Semillas de Amor: dona y mira a dónde llega
 
-## Getting Started
+Plataforma de donaciones para la Fundación Semillas de Amor (La Calera, Cundinamarca), construida sobre Stellar para la hackathon **Raíz: Construye para donar**, en el reto *Donación que se libera por metas*.
 
-First, run the development server:
+Sitio publicado: https://rai-zx-baf.vercel.app
+
+Todo corre en la **red de pruebas de Stellar**: se usa USDC de prueba, no dinero real. El sitio no guarda ni escribe en la red datos de niños, familias ni donantes; de quien dona solo se ve la dirección pública de su billetera.
+
+## Qué hace
+
+**Para quien dona**
+
+- Dona USDC con su billetera de Stellar (Freighter y las demás que ofrece Stellar Wallets Kit), sin crear cuenta.
+- Elige para qué: una necesidad de la fundación (el arriendo, la comida de los animales), "donde más se necesite" o una campaña con contrapartida.
+- Ve en **Transparencia** todo lo que ha recibido la fundación y en **Mis donaciones** lo que ha dado, cada ingreso con su comprobante en un explorador público.
+
+**Para la fundación**
+
+- Entra al panel firmando con la billetera donde recibe las donaciones. No hay usuario ni contraseña.
+- Ve un resumen con el saldo, lo recibido en el mes, los pendientes y los ingresos por día.
+- Publica y pausa las necesidades para las que pide donaciones.
+- Crea campañas con contrapartida y descarga sus ingresos para la contabilidad.
+
+## Campañas con contrapartida
+
+Alguien se compromete a donar un monto si la comunidad junta otro antes de una fecha.
+
+1. La fundación crea la campaña en el panel: meta, aporte y plazo. El servidor abre un contrato de custodia de [Trustless Work](https://www.trustlesswork.com) en Stellar.
+2. Quien pone el aporte lo bloquea en ese contrato con su propia billetera, desde un enlace que le envía la fundación. La fundación nunca toca ese dinero.
+3. La comunidad dona directo a la cuenta de la fundación. Cada donación lleva en su memo el identificador de la campaña.
+4. Si la meta se cumple a tiempo, el contrato entrega el aporte a la fundación (menos 0,3 % de comisión del contrato). Si el plazo vence sin cumplirla, el aporte vuelve completo a quien lo puso.
+
+La meta, el aporte y el plazo no se pueden cambiar después de crear la campaña: son la regla con la que la gente decide donar.
+
+## Correrlo en tu computador
+
+Necesitas Node 20 o superior y pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+pnpm testnet:setup   # crea las billeteras de prueba, les pone USDC y escribe .env.local
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`pnpm testnet:setup` deja en `.env.local` las llaves de las billeteras de prueba. Falta agregar a mano `TRUSTLESS_API_KEY`, que se obtiene en el panel de Trustless Work. Ese archivo no se versiona.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Para entrar al panel con Freighter, importa en la extensión la llave `FOUNDATION_SECRET` de `.env.local` y cambia la red a *Testnet*.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Publicarlo en Vercel
 
-## Learn More
+El repositorio se publica tal cual, pero el sitio necesita esta configuración en **Settings → Environment Variables** del proyecto:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Para qué |
+| --- | --- |
+| `VERIFIER_SECRET` | Llave con la que el servidor abre sesiones y pide al contrato entregar o devolver un aporte. |
+| `RESOLVER_SECRET` | Llave que resuelve la devolución cuando un plazo vence. |
+| `TRUSTLESS_API_KEY` | Acceso a Trustless Work para crear y mover los contratos. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Base de datos donde se guardan campañas y necesidades. Las crea sola la integración **Upstash for Redis** al conectarla al proyecto desde la pestaña *Storage*. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Las tres primeras deben ser las mismas de `.env.local`. Después de guardarlas hay que volver a desplegar.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Sin la base de datos el sitio muestra los datos de arranque de `src/content/seed.ts` y recibe donaciones, pero no puede guardar cambios (crear necesidades o campañas, registrar un aporte bloqueado). Con la base conectada, `pnpm store:push` lleva a ella las campañas y necesidades del archivo local.
 
-## Deploy on Vercel
+## Comandos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm test` | Pruebas de las reglas: campañas, necesidades, ingresos, sesiones y almacenamiento. |
+| `pnpm typecheck` y `pnpm lint` | Revisión de tipos y de estilo. |
+| `pnpm campaign:donate <monto> [1\|2] [destino] [--sitio]` | Dona desde una billetera de prueba. |
+| `pnpm campaign:verify` | Verifica la meta y entrega o devuelve el aporte. |
+| `pnpm campaign:smoke` | Recorre en la red de pruebas una campaña completa: crear, bloquear, donar y entregar. |
+| `pnpm panel:smoke` y `pnpm needs:smoke` | Prueban el panel y las necesidades contra el servidor local. |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Con qué está hecho
+
+Next.js 16, React 19 y TypeScript; Tailwind CSS 4; Stellar SDK y Horizon para leer y enviar pagos; Stellar Wallets Kit para las billeteras; Trustless Work para el contrato de custodia.
