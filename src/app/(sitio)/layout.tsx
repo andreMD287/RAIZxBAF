@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ScrollProgress } from "@/components/motion/ScrollProgress";
 import { SettleEntrance } from "@/components/motion/SettleEntrance";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -37,7 +38,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION).replace(/</g, "\\u003c") }}
       />
       <ScrollProgress />
-      <SettleEntrance />
+      {/* Lee la ruta, que solo se conoce al abrir la página: va aparte para no
+          frenar el resto, que se sirve ya armado. */}
+      <Suspense fallback={null}>
+        <SettleEntrance />
+      </Suspense>
       <PilotNotice />
       <SiteHeader />
       {children}
