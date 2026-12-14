@@ -5,7 +5,7 @@ import type { CampaignConfig } from "./types";
 
 const valid = {
   title: "Brillo Compartido",
-  program: "Acompañamiento diario para 60 niños y niñas.",
+  program: "Acompañamiento diario para los niños y niñas.",
   matchDonorName: "Una empresa aliada",
 };
 
