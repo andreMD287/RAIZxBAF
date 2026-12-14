@@ -52,8 +52,13 @@ export function Transparency() {
           strong
           className="sm:col-span-2 lg:col-span-1"
         />
-        <Figure label="Para necesidades" value={summary.fromNeeds} unit={asset} color="bg-palette-3" />
-        <Figure label="Donde más se necesite" value={summary.fromGeneral} unit={asset} color="bg-palette-4" />
+        <Figure
+          label="Donde más se necesite"
+          value={summary.fromGeneral}
+          unit={asset}
+          color="bg-palette-4"
+          className="lg:col-span-2"
+        />
         <Figure label="A campañas" value={summary.fromCampaigns} unit={asset} color="bg-palette-5" />
         <Figure label="Aportes de contrapartida" value={summary.fromMatch} unit={asset} />
         {summary.fromOther > 0 && (

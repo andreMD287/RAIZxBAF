@@ -5,13 +5,13 @@ import { foundation } from "@/content/foundation";
 import { acceptsDonations, highlightedCampaign } from "@/lib/campaign/featured";
 import type { Campaign } from "@/lib/campaign/types";
 import { money } from "@/lib/campaign/format";
-import { GENERAL_ID, type NeedView } from "@/lib/needs/types";
+import { GENERAL_ID, type GeneralFund } from "@/lib/needs/types";
 import { DonateDialog, type DonationTarget } from "../DonateDialog";
 import { useWallet, type Wallet } from "../wallet/useWallet";
 
 /**
  * Lo que comparten todas las páginas públicas: la billetera conectada,
- * la campaña y las necesidades leídas de la red, y el diálogo para donar.
+ * la campaña y lo recibido para donde más se necesite, y el diálogo para donar.
  * Así el botón "Donar" funciona igual en el encabezado, en el inicio y en la campaña.
  */
 
@@ -32,7 +32,7 @@ type CampaignsState =
   | { kind: "ready"; campaigns: Campaign[] }
   | { kind: "error"; message: string };
 
-/** Siempre se puede donar sin destino, aunque la lista de necesidades no haya cargado. */
+/** Fuera de las campañas hay un solo destino: la fundación decide en qué lo usa. */
 const GENERAL_TARGET: DonationTarget = {
   id: GENERAL_ID,
   title: "Donde más se necesite",
@@ -45,15 +45,15 @@ interface Site {
   state: CampaignState;
   /** Todas las campañas, incluidas las que aún esperan su aporte; null mientras cargan. */
   campaigns: Campaign[] | null;
-  /** Las necesidades de la fundación con lo recibido; null mientras cargan. */
-  needs: NeedView[] | null;
-  /** Verdadero si las necesidades no se pudieron leer y todavía no hay nada que mostrar. */
-  needsFailed: boolean;
-  /** Vuelve a leer la campaña y las necesidades de la red. */
+  /** Lo recibido para donde más se necesite; null mientras carga. */
+  fund: GeneralFund | null;
+  /** Verdadero si no se pudo leer y todavía no hay nada que mostrar. */
+  fundFailed: boolean;
+  /** Vuelve a leer las campañas y lo recibido de la red. */
   refresh: () => Promise<void>;
   /**
-   * Abre el diálogo para donar con `destination` ya marcado (una necesidad,
-   * una campaña o nada en particular). La billetera se conecta adentro.
+   * Abre el diálogo para donar con `destination` ya marcado (una campaña, o
+   * donde más se necesite si no se dice nada). La billetera se conecta adentro.
    */
   donate: (destination?: string, amount?: number) => void;
   /** Verdadero mientras la persona elige su billetera. */
@@ -83,11 +83,11 @@ async function fetchCampaigns(): Promise<CampaignsState> {
   }
 }
 
-async function fetchNeeds(): Promise<NeedView[] | null> {
+async function fetchFund(): Promise<GeneralFund | null> {
   try {
-    const response = await fetch("/api/necesidades", { cache: "no-store" });
+    const response = await fetch("/api/fondo", { cache: "no-store" });
     if (!response.ok) return null;
-    return (await response.json()) as NeedView[];
+    return (await response.json()) as GeneralFund;
   } catch {
     return null;
   }
@@ -95,8 +95,8 @@ async function fetchNeeds(): Promise<NeedView[] | null> {
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState<CampaignsState>({ kind: "loading" });
-  const [needs, setNeeds] = useState<NeedView[] | null>(null);
-  const [needsFailed, setNeedsFailed] = useState(false);
+  const [fund, setFund] = useState<GeneralFund | null>(null);
+  const [fundFailed, setFundFailed] = useState(false);
   /** A qué llega marcado el diálogo abierto; null cuando está cerrado. */
   const [donating, setDonating] = useState<string | null>(null);
   /** Cambia cada vez que se abre el diálogo, para que empiece limpio. */
@@ -113,13 +113,13 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const wallet = useWallet();
 
   const refresh = useCallback(async () => {
-    const [nextCampaigns, nextNeeds] = await Promise.all([fetchCampaigns(), fetchNeeds()]);
+    const [nextCampaigns, nextFund] = await Promise.all([fetchCampaigns(), fetchFund()]);
     // Un fallo momentáneo no debe borrar lo que ya se muestra.
     setLoaded((current) =>
       nextCampaigns.kind === "error" && current.kind === "ready" ? current : nextCampaigns,
     );
-    setNeeds((current) => nextNeeds ?? current);
-    setNeedsFailed(nextNeeds === null);
+    setFund((current) => nextFund ?? current);
+    setFundFailed(nextFund === null);
   }, []);
 
   useEffect(() => {
@@ -142,12 +142,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   }, [loaded]);
 
   const targets = useMemo<DonationTarget[]>(() => {
-    const fromNeeds: DonationTarget[] = (needs ?? [])
-      .filter((need) => need.active)
-      .map((need) => ({ id: need.id, title: need.title, description: need.description }));
-    const list = fromNeeds.some((item) => item.id === GENERAL_ID)
-      ? fromNeeds
-      : [GENERAL_TARGET, ...fromNeeds];
+    const list: DonationTarget[] = [GENERAL_TARGET];
     for (const campaign of campaigns ?? []) {
       if (!acceptsDonations(campaign)) continue;
       list.push({
@@ -158,7 +153,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       });
     }
     return list;
-  }, [needs, campaigns]);
+  }, [campaigns]);
 
   const donate = useCallback((destination?: string, amount?: number) => {
     setTurn((current) => current + 1);
@@ -199,14 +194,14 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       wallet,
       state,
       campaigns,
-      needs,
-      needsFailed,
+      fund,
+      fundFailed,
       refresh,
       donate,
       donateBusy: wallet.connecting,
       donationsMade,
     }),
-    [wallet, state, campaigns, needs, needsFailed, refresh, donate, donationsMade],
+    [wallet, state, campaigns, fund, fundFailed, refresh, donate, donationsMade],
   );
 
   return (

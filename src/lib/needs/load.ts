@@ -1,9 +1,9 @@
 import { loadLedger } from "../income/load";
-import { buildNeedViews } from "./build";
-import type { NeedView } from "./types";
+import { buildGeneralFund } from "./build";
+import type { GeneralFund } from "./types";
 
-/** Las necesidades de la fundación con lo recibido para cada una, leído de la red. */
-export async function loadNeeds(now: Date = new Date()): Promise<NeedView[]> {
+/** Lo recibido para usar donde más se necesite, leído de la red. */
+export async function loadGeneralFund(now: Date = new Date()): Promise<GeneralFund> {
   const ledger = await loadLedger();
-  return buildNeedViews(ledger.needs, ledger.income, now);
+  return buildGeneralFund(ledger.income, now);
 }

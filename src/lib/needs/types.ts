@@ -33,3 +33,12 @@ export interface NeedView {
   raisedThisMonth: number;
   donations: number;
 }
+
+/** Lo recibido para usar donde más se necesite, que es lo que se le muestra a quien dona. */
+export interface GeneralFund {
+  /** Recibido desde que existe. */
+  raisedTotal: number;
+  /** Recibido en el mes en curso, hora de Colombia. */
+  raisedThisMonth: number;
+  donations: number;
+}

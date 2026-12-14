@@ -1,7 +1,7 @@
 import { stroopsToNumber } from "../campaign/money";
 import type { Income } from "../stellar/income";
 import { monthStart } from "./rules";
-import { GENERAL_ID, type Need, type NeedView } from "./types";
+import { GENERAL_ID, type GeneralFund, type Need, type NeedView } from "./types";
 
 /** Las donaciones sin destino se muestran como una necesidad más, siempre la primera. */
 export const GENERAL_NEED = {
@@ -46,4 +46,15 @@ export function buildNeedViews(needs: Need[], income: Income[], now: Date = new 
     ...totals(income.filter((entry) => entry.kind === "need" && entry.needId === need.id), since),
   }));
   return [general, ...views];
+}
+
+/**
+ * Lo único que ve quien dona fuera de las campañas: cuánto ha recibido la
+ * fundación para usar donde más se necesite. Suma las donaciones sin destino
+ * y las que en su momento llegaron marcadas para una necesidad, porque esa
+ * lista es interna de la fundación y no se publica.
+ */
+export function buildGeneralFund(income: Income[], now: Date = new Date()): GeneralFund {
+  const open = income.filter((entry) => entry.kind === "general" || entry.kind === "need");
+  return totals(open, monthStart(now));
 }

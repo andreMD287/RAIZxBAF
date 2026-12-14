@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toStroops } from "../campaign/money";
 import type { Income } from "../stellar/income";
-import { buildNeedViews } from "./build";
+import { buildGeneralFund, buildNeedViews } from "./build";
 import { GENERAL_ID, type Need } from "./types";
 
 const now = new Date("2026-12-12T12:00:00-05:00");
@@ -93,4 +93,35 @@ test("una necesidad en pausa sigue mostrando lo que recibió", () => {
   );
   assert.equal(paused.active, false);
   assert.equal(paused.raisedTotal, 8);
+});
+
+test("el fondo general suma las donaciones sin destino y las marcadas para una necesidad", () => {
+  const fund = buildGeneralFund(
+    [
+      income({ kind: "general", amount: toStroops("15") }),
+      income({ kind: "need", needId: "ARRIENDO-LUGAR", amount: toStroops("20") }),
+      income({ kind: "campaign", campaignId: "RAIZ-001", amount: toStroops("40") }),
+      income({ kind: "match", campaignId: "RAIZ-001", amount: toStroops("200") }),
+    ],
+    now,
+  );
+  assert.equal(fund.raisedTotal, 35);
+  assert.equal(fund.raisedThisMonth, 35);
+  assert.equal(fund.donations, 2);
+});
+
+test("el fondo general separa lo del mes en curso de lo anterior", () => {
+  const fund = buildGeneralFund(
+    [
+      income({ kind: "general", amount: toStroops("15") }),
+      income({ kind: "general", amount: toStroops("30"), at: "2026-11-20T15:00:00Z" }),
+    ],
+    now,
+  );
+  assert.equal(fund.raisedTotal, 45);
+  assert.equal(fund.raisedThisMonth, 15);
+});
+
+test("sin donaciones, el fondo general queda en cero", () => {
+  assert.deepEqual(buildGeneralFund([], now), { raisedTotal: 0, raisedThisMonth: 0, donations: 0 });
 });

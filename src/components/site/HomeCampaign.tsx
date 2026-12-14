@@ -21,7 +21,7 @@ export function HomeCampaign() {
       </div>
     );
   }
-  // Sin campaña con contrapartida, el inicio se queda con las necesidades.
+  // Sin campaña con contrapartida, el inicio se queda con la donación sin destino.
   if (state.kind === "empty") return null;
   if (state.kind === "error") {
     return (

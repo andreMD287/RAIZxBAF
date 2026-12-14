@@ -5,10 +5,10 @@ import { Marquee } from "@/components/motion/Marquee";
 import { RiseText } from "@/components/motion/RiseText";
 import { Sticker } from "@/components/motion/Sticker";
 import { DonateButton } from "@/components/site/DonateButton";
+import { GeneralFundCard } from "@/components/site/GeneralFundCard";
 import { HomeCampaign } from "@/components/site/HomeCampaign";
 import { ImpactTiers } from "@/components/site/ImpactTiers";
 import { FoundationLogo } from "@/components/site/Logo";
-import { NeedsBoard } from "@/components/site/NeedsBoard";
 import { Sprout } from "@/components/site/Sprout";
 import { BUTTON_OUTLINE_LG, H1, H2, LINK, PAGE } from "@/components/ui";
 import { ExternalIcon } from "@/components/icons";
@@ -116,18 +116,18 @@ export default function Home() {
         </Marquee>
       </div>
 
-      {/* ── En qué ayudar ───────────────────────────────────── */}
-      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="necesidades-titulo">
+      {/* ── Donar sin destino ───────────────────────────────── */}
+      <section className={`${PAGE} flex flex-col gap-8`} aria-labelledby="ayudar-titulo">
         <InView className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          <h2 id="necesidades-titulo" className={`${H2} max-w-[12ch]`}>
-            <RiseText text="Elige en qué ayudar" />
+          <h2 id="ayudar-titulo" className={`${H2} max-w-[14ch]`}>
+            <RiseText text="Así puedes ayudar" />
           </h2>
           <p className="rise-block max-w-[40ch] text-lg" style={delay(300)}>
-            Sostener la fundación cuesta todos los meses. Tú decides a qué va tu donación, o dejas
-            que la fundación la use en lo más urgente.
+            Sostener la fundación cuesta todos los meses. Dona para que ella lo use donde más se
+            necesite; cuando hay una campaña con contrapartida, también puedes sumarte a ella.
           </p>
         </InView>
-        <NeedsBoard />
+        <GeneralFundCard />
       </section>
 
       {/* ── Campaña con contrapartida ───────────────────────── */}
