@@ -77,7 +77,7 @@ function NeedForm({
     }
     sileo.success({
       title: editing ? "Cambios guardados" : "Necesidad creada",
-      description: "Ya se ve en el sitio público.",
+      description: "Queda en la lista interna de la fundación.",
     });
     onDone();
   }
@@ -130,7 +130,7 @@ function NeedForm({
           Explicación
         </label>
         <textarea rows={2} maxLength={NEED_LIMITS.description} {...field("description")} />
-        {help("description", "Una frase que le cuente al donante qué se paga con esto.", NEED_LIMITS.description)}
+        {help("description", "Una frase sobre qué se paga con esto.", NEED_LIMITS.description)}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -138,7 +138,7 @@ function NeedForm({
           Cuánto hace falta al mes, en USDC
         </label>
         <input type="text" inputMode="decimal" {...field("monthlyGoal")} className={`${field("monthlyGoal").className} max-w-48`} />
-        {help("monthlyGoal", "Opcional. Si la escribes, el sitio muestra cuánto falta este mes.")}
+        {help("monthlyGoal", "Opcional. Lo que hace falta cada mes, para tenerlo presente.")}
       </div>
 
       {formError && (
@@ -179,8 +179,8 @@ export function NeedsManager({ needs, onChanged }: { needs: NeedView[]; onChange
     sileo.success({
       title: need.active ? "Necesidad en pausa" : "Necesidad reactivada",
       description: need.active
-        ? "Ya no aparece en el sitio. Lo recibido se sigue mostrando en transparencia."
-        : "Vuelve a aparecer en el sitio para recibir donaciones.",
+        ? "Sale de la lista activa. Lo que ya recibió se conserva."
+        : "Vuelve a la lista activa.",
     });
     onChanged();
   }

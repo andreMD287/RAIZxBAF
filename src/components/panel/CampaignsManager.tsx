@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sileo } from "sileo";
 import { parseCampaignDraft, type CampaignDraft } from "@/lib/campaign/create";
@@ -9,7 +8,7 @@ import { money } from "@/lib/campaign/format";
 import { campaignAnchor } from "@/lib/panel/overview";
 import type { PanelCampaign } from "@/lib/panel/types";
 import { MatchMeter } from "../MatchMeter";
-import { BUTTON_INK, BUTTON_OUTLINE, FOCUS, LINK } from "../ui";
+import { BUTTON_INK, BUTTON_OUTLINE, FOCUS } from "../ui";
 import { campaignStatusTag } from "./campaignStatus";
 import { CampaignTextsForm } from "./CampaignTextsForm";
 import { MatchControl, ShareCampaign } from "./MatchControl";
@@ -352,11 +351,8 @@ export function CampaignsManager({
 
       {current.length === 0 && !creating && (
         <p className="rounded-3xl border-2 border-dashed border-ink p-6 text-lg">
-          No hay ninguna campaña en curso. Las donaciones de siempre siguen llegando por las{" "}
-          <Link href="/fundacion/necesidades" className={LINK}>
-            necesidades publicadas en el sitio
-          </Link>
-          .
+          No hay ninguna campaña en curso. Las donaciones de siempre siguen llegando por «Donde
+          más se necesite».
         </p>
       )}
       {current.length > 0 && (

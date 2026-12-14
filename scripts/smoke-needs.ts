@@ -1,7 +1,8 @@
 /**
  * Prueba de punta a punta de las necesidades de la fundación contra el servidor
  * local: sin sesión no se crean ni se editan; con sesión se crean, se validan,
- * se pausan y se reactivan, y la consulta pública refleja cada cambio.
+ * se pausan y se reactivan, y el panel refleja cada cambio. La lista es interna:
+ * la consulta pública solo dice cuánto se ha recibido para donde más se necesite.
  *
  * Deja creadas las necesidades de la lista si todavía no existen y no repite
  * las que ya están, así que se puede correr las veces que haga falta.
@@ -23,10 +24,11 @@ const NEEDS = [
   },
 ];
 
-async function publicNeeds(): Promise<NeedView[]> {
-  const response = await fetch(`${BASE_URL}/api/necesidades`);
-  if (!response.ok) throw new Error(`La consulta pública falló (${response.status}).`);
-  return (await response.json()) as NeedView[];
+/** La lista de necesidades, que solo se lee con la sesión de la fundación. */
+async function panelNeeds(cookie: string): Promise<NeedView[]> {
+  const response = await fetch(`${BASE_URL}/api/fundacion/panel`, { headers: { Cookie: cookie } });
+  if (!response.ok) throw new Error(`La consulta del panel falló (${response.status}).`);
+  return ((await response.json()) as { needs: NeedView[] }).needs;
 }
 
 async function main(): Promise<void> {
@@ -40,11 +42,16 @@ async function main(): Promise<void> {
   expect(closedEdit.status === 401, "no se edita una necesidad sin sesión");
 
   console.log("Consulta pública");
-  const before = await publicNeeds();
-  expect(before[0]?.id === "GENERAL", "la primera es la donación donde más se necesite");
+  const fund = await fetch(`${BASE_URL}/api/fondo`);
+  const fundText = await fund.text();
+  expect(fund.ok && fundText.includes("raisedThisMonth"), "dice cuánto se ha recibido para donde más se necesite");
+  expect(!fundText.includes("title"), "no trae la lista de necesidades");
+  expect((await fetch(`${BASE_URL}/api/necesidades`)).status === 404, "la lista de necesidades ya no es pública");
 
   console.log("Con la sesión de la fundación");
   const cookie = await openFoundationSession(foundation);
+  const before = await panelNeeds(cookie);
+  expect(before[0]?.id === "GENERAL", "la primera es la donación donde más se necesite");
 
   const empty = await sendJson("POST", "/api/fundacion/necesidades", { title: " ", description: "" }, cookie);
   const emptyBody = (await empty.json()) as { fields?: Record<string, string> };
@@ -65,8 +72,8 @@ async function main(): Promise<void> {
     ids.push(body.need.id);
   }
 
-  const listed = await publicNeeds();
-  expect(ids.every((id) => listed.some((item) => item.id === id)), "la consulta pública trae las necesidades creadas");
+  const listed = await panelNeeds(cookie);
+  expect(ids.every((id) => listed.some((item) => item.id === id)), "el panel trae las necesidades creadas");
   expect(new Set(listed.map((item) => item.id)).size === listed.length, "ningún identificador se repite");
 
   const [target] = ids;
@@ -74,7 +81,7 @@ async function main(): Promise<void> {
 
   const paused = await sendJson("PATCH", "/api/fundacion/necesidades", { id: target, active: false }, cookie);
   expect(paused.ok, "la fundación puede pausar una necesidad");
-  expect((await publicNeeds()).find((item) => item.id === target)?.active === false, "la consulta pública la muestra en pausa");
+  expect((await panelNeeds(cookie)).find((item) => item.id === target)?.active === false, "el panel la muestra en pausa");
 
   const refused = await sendJson("POST", "/api/donations/prepare", {
     donor: walletFromEnv("COMMUNITY_1").publicKey(),
@@ -100,9 +107,9 @@ async function main(): Promise<void> {
   const missing = await sendJson("PATCH", "/api/fundacion/necesidades", { id: "NO-EXISTE", active: false }, cookie);
   expect(missing.status === 404, "editar una necesidad que no existe responde que no existe");
 
-  const panel = await fetch(`${BASE_URL}/api/fundacion/panel`, { headers: { Cookie: cookie } });
-  const view = (await panel.json()) as { needs?: NeedView[] };
-  expect(panel.ok && view.needs?.length === listed.length, "el panel trae las mismas necesidades que la consulta pública");
+  const income = await fetch(`${BASE_URL}/api/ingresos`);
+  const incomeText = await income.text();
+  expect(income.ok && NEEDS.every((need) => !incomeText.includes(need.title)), "los ingresos públicos no nombran las necesidades");
 
   console.log(`Necesidades: ${ids.join(", ")}`);
 }

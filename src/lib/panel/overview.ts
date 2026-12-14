@@ -1,5 +1,4 @@
 import type { IncomeItem } from "../income/types";
-import { GENERAL_ID } from "../needs/types";
 import type { PanelView } from "./types";
 
 /**
@@ -17,7 +16,6 @@ export interface PanelTodo {
 }
 
 const CAMPAIGNS = "/fundacion/campanas";
-const NEEDS = "/fundacion/necesidades";
 
 /** El `id` de la tarjeta de una campaña en la sección de campañas, para llegar directo a ella. */
 export function campaignAnchor(id: string): string {
@@ -59,16 +57,6 @@ export function panelTodos(view: Pick<PanelView, "campaigns" | "needs" | "canExe
         cta: GO_TO_CAMPAIGN,
       });
     }
-  }
-
-  if (!view.needs.some((need) => need.active && need.id !== GENERAL_ID)) {
-    todos.push({
-      key: "sin-necesidades",
-      title: "No tienes necesidades publicadas",
-      detail: "Cuéntale a la gente para qué pides donaciones: el arriendo, la comida, los materiales.",
-      href: NEEDS,
-      cta: "Publicar una necesidad",
-    });
   }
 
   const moves = todos.some((todo) => todo.key.startsWith("entregar-") || todo.key.startsWith("devolver-"));

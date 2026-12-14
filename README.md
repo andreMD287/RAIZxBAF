@@ -13,14 +13,14 @@ El sitio está en **versión piloto**: corre en la red de pruebas de Stellar y u
 - Dona USDC con su billetera de Stellar (Freighter, xBull, LOBSTR o Albedo), sin crear cuenta. Antes de enviar ve su saldo y el equivalente aproximado en pesos, y al terminar recibe su comprobante.
 - Si nunca ha usado una billetera, la página **Cómo donar** lo lleva paso a paso.
 - Conoce a la fundación con sus datos reales (NIT, dirección, contacto y cifras), tomados de su [sitio oficial](https://semillasdeamor.com.co), y ve en pesos en qué se convierte su donación.
-- Elige para qué: una necesidad de la fundación (el arriendo, la comida de los animales), "donde más se necesite" o una campaña con contrapartida.
+- Elige para qué: "donde más se necesite" o una campaña con contrapartida.
 - Ve en **Transparencia** todo lo que ha recibido la fundación y en **Mis donaciones** lo que ha dado, cada ingreso con su comprobante en un explorador público.
 
 **Para la fundación**
 
 - Entra al panel confirmando con la billetera de la organización. No hay usuario ni contraseña, y la pantalla de entrada no revela cuál es esa billetera.
 - Ve un resumen con el saldo, lo recibido en el mes, los pendientes y los ingresos por día.
-- Publica y pausa las necesidades para las que pide donaciones.
+- Lleva la lista de lo que paga todo el año (arriendo, comida). Es interna: quien dona no la ve.
 - Crea campañas con contrapartida, con un paso de confirmación antes de cada acción que no se puede deshacer.
 - Filtra sus ingresos por mes y por destino, y los descarga para la contabilidad.
 

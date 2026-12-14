@@ -163,7 +163,7 @@ export function Overview() {
             </Link>
           </div>
           {activeNeeds.length === 0 ? (
-            <p className="text-muted-foreground">No tienes necesidades publicadas en el sitio.</p>
+            <p className="text-muted-foreground">No tienes necesidades en la lista.</p>
           ) : (
             <ul className="flex flex-col gap-3.5">
               {activeNeeds.map((need) => (

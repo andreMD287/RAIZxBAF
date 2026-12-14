@@ -71,9 +71,9 @@ test("una campaña vencida sin aporte no pide nada", () => {
   assert.deepEqual(todos, []);
 });
 
-test("sin necesidades activas, aparte de la general, sugiere publicar una", () => {
+test("la lista de necesidades es interna: tenerla vacía no pide nada", () => {
   const todos = panelTodos({ campaigns: [], needs: [need("GENERAL"), need("ARRIENDO-LUGAR", false)], canExecute: true });
-  assert.deepEqual(todos.map((todo) => todo.key), ["sin-necesidades"]);
+  assert.deepEqual(todos, []);
 });
 
 test("el día se cuenta en hora de Colombia", () => {
