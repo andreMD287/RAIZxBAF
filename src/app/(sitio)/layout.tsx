@@ -1,4 +1,5 @@
 import { ScrollProgress } from "@/components/motion/ScrollProgress";
+import { SettleEntrance } from "@/components/motion/SettleEntrance";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { PilotNotice } from "@/components/site/PilotNotice";
@@ -36,6 +37,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION).replace(/</g, "\\u003c") }}
       />
       <ScrollProgress />
+      <SettleEntrance />
       <PilotNotice />
       <SiteHeader />
       {children}

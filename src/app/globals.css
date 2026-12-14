@@ -227,7 +227,9 @@ dialog[open] {
  */
 @keyframes rise-in {
   from {
-    transform: translateY(105%) rotate(4deg);
+    /* En em y no en porcentaje: así no depende del tamaño que tenga la palabra
+       mientras llega la fuente, que es cuando la primera se quedaba abajo. */
+    transform: translateY(1.15em) rotate(4deg);
     opacity: 0;
   }
 }
@@ -238,16 +240,30 @@ dialog[open] {
   }
 }
 .rise-now .rise-word {
-  animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms + var(--delay, 0ms));
+  /* Aquí manda solo la animación: la transición es para lo que entra al bajar. */
+  transition: none;
+  /* `backwards`: al terminar, la palabra queda como texto normal, sin nada
+     que la pueda dejar a medio camino. Y ninguna arranca en el primer
+     instante de la carga, que es cuando el navegador todavía está acomodando. */
+  animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms + var(--delay, 0ms) + 90ms);
 }
 .rise-now .rise-block {
-  animation: block-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 90ms + var(--delay, 0ms));
+  animation: block-in 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms + var(--delay, 0ms) + 90ms);
 }
 .rise-now .stamp {
   animation: stamp 520ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
   animation-delay: calc(var(--i, 0) * 120ms + var(--delay, 0ms));
+}
+/*
+ * Red de seguridad: pasada la entrada, el contenido queda fijo en su sitio
+ * aunque el navegador haya dejado alguna animación sin terminar.
+ */
+.rise-now[data-settled] .rise-word,
+.rise-now[data-settled] .rise-block,
+.rise-now[data-settled] .stamp {
+  animation: none;
 }
 
 /* Cinta que corre sin fin. El contenido va repetido dos veces. */
