@@ -4,6 +4,8 @@ Plataforma de donaciones para la Fundación Semillas de Amor (La Calera, Cundina
 
 Sitio publicado: https://rai-zx-baf.vercel.app
 
+Video de la presentación y el demo: https://youtu.be/ZFJyf6qUN-8
+
 El sitio está en **versión piloto**: corre en la red de pruebas de Stellar y usa USDC de prueba, no dinero real. El sitio no guarda ni escribe en la red datos de niños, familias ni donantes; de quien dona solo se ve la dirección pública de su billetera.
 
 ## Qué hace
