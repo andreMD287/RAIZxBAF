@@ -211,7 +211,11 @@ function NewCampaignForm({ onDone, onCancel }: { onDone: () => void; onCancel: (
           <div className="flex flex-col gap-1.5">
             {label("program", "Para qué es")}
             <textarea rows={3} maxLength={CAMPAIGN_TEXT_LIMITS.program} {...field("program")} />
-            {help("program", "Una o dos frases sobre lo que se logra con estas donaciones.", CAMPAIGN_TEXT_LIMITS.program)}
+            {help(
+              "program",
+              "Qué se compra o se logra con estas donaciones, en una o dos frases. Es lo primero que lee quien dona.",
+              CAMPAIGN_TEXT_LIMITS.program,
+            )}
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">

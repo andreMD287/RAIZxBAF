@@ -14,7 +14,7 @@ export const seedStore: StoreFile = {
       "id": "RAIZ-001",
       "title": "Brillo Compartido",
       "foundationName": "Fundación Semillas de Amor",
-      "program": "Acompañamiento diario, actividades pedagógicas y juego para los niños y niñas de La Calera, Cundinamarca.",
+      "program": "Útiles, cuadernos y materiales de arte para que los niños y niñas del refuerzo escolar empiecen el año con todo listo. Si la comunidad cumple la meta, el aporte del aliado alcanza además para renovar los cuentos de la biblioteca.",
       "matchDonorName": "Un aliado de la fundación",
       "goalAmount": "200",
       "matchAmount": "200",

@@ -54,7 +54,8 @@ export function HomeCampaign() {
         >
           {campaign.title}
         </h2>
-        <p className="max-w-[60ch] text-on-ink-muted sm:text-lg">{campaign.program}</p>
+        {/* Para qué es la campaña: va a pleno contraste porque es lo que decide si alguien dona. */}
+        <p className="max-w-[60ch] text-lg sm:text-xl">{campaign.program}</p>
       </div>
 
       <MatchMeter campaign={campaign} />

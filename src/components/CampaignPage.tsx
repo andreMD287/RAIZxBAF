@@ -53,9 +53,14 @@ export function CampaignPage({ campaign, onDonate, donateBusy = false }: Campaig
         <h1 className={`${H1} max-w-[14ch] text-[clamp(3rem,10vw,7.5rem)]`}>
           <RiseText text={campaign.title} />
         </h1>
-        <p className="rise-block max-w-[60ch] text-lg sm:text-xl" style={{ "--delay": "350ms" } as React.CSSProperties}>
-          {campaign.program}
-        </p>
+        {/* Lo primero que necesita saber quien llega: en qué se va a usar lo que done. */}
+        <div
+          className="rise-block flex max-w-[60ch] flex-col gap-1.5"
+          style={{ "--delay": "350ms" } as React.CSSProperties}
+        >
+          <h2 className="font-display text-lg font-bold sm:text-xl">Para qué es</h2>
+          <p className="text-lg sm:text-xl">{campaign.program}</p>
+        </div>
       </header>
 
       <section
